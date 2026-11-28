@@ -2,7 +2,11 @@ name: Gutter Saints full regression
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   gazette:
     runs-on: ubuntu-latest
