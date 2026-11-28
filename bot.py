@@ -15,7 +15,7 @@ class GutterSaints(commands.Bot):
    logging.warning('Production broadcast art incomplete: %d missing, %d wrong-size, %d corrupt files. Install assets before v2.9.0 release.',
                    len(assets['missing']),len(assets['wrong_dimensions']),len(assets['invalid']))
   purge_old_lane_cards()
-  self.add_view(__import__('cogs.menu',fromlist=['PublicMenu']).PublicMenu())
+  self.add_view(__import__('cogs.menu',fromlist=['PublicMenu']).PublicMenu(persistent=True))
   for e in EXTENSIONS:await self.load_extension(e)
   guild=os.getenv('GUILD_ID')
   if guild:

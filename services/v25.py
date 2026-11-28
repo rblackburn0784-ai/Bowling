@@ -6,6 +6,7 @@ from config import DB_PATH, ROOT
 from storage.database import connect
 from models.bowler import Bowler
 from services.game_engine import GameSession, BowlerGame
+from services.safe_snapshots import restore_rng_state
 BACKUP_DIR=ROOT/'data'/'backups'; EXPORT_DIR=ROOT/'data'/'exports'
 def backup_database(reason='change'):
     BACKUP_DIR.mkdir(parents=True,exist_ok=True)
@@ -40,7 +41,7 @@ def session_from_dict(d):
     for x in d['players']:
         bd=dict(x['bowler']); team=bd.pop('team_name',None); b=Bowler(**bd); b.team_name=team; bowlers.append(b)
     lp=d.get('lane_pair',{});start=lp.get('left',{}).get('number',3);s=GameSession(bowlers,d['seed'],d['lane'],d.get('tournament_id'),d.get('match_id'),start,d.get('layout','broadcast'),d.get('season_id'),d.get('competition_id'),d.get('fixture_id'));s.turn=d['turn'];s.physics_version=d.get('physics_version','2.8.5t');
-    if d.get('rng_state'):s.rng.setstate(pickle.loads(base64.b64decode(d['rng_state'])))
+    if d.get('rng_state'):s.rng.setstate(restore_rng_state(d['rng_state']))
     s.persisted=d.get('persisted',False);s.session_uid=d.get('session_uid') or legacy_session_uid(d);s.friendly_challenge=d.get('friendly_challenge',False);s.practice_no_rewards=d.get('practice_no_rewards',False);s.last_attribute_changes=copy.deepcopy(d.get('last_attribute_changes',[]));s.last_attribute_bowler_id=d.get('last_attribute_bowler_id');s.ball_count=d.get('ball_count',0);s.branding=d.get('branding');s.story_leader=d.get('story_leader');s.story_low=copy.deepcopy(d.get('story_low',{}));s.story_seen=set(d.get('story_seen',[]))
     for side in ('left','right'):
         src=lp.get(side,{})

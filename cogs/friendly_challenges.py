@@ -4,6 +4,10 @@ from storage.database import connect
 from services.state import SESSIONS
 PENDING=set()
 
+def has_pending_challenge(guild_id, challenger_id):
+ """Prevent one user from spamming multiple invitations concurrently."""
+ return any(key[0] == guild_id and key[1] == challenger_id for key in PENDING)
+
 class OpponentSelect(discord.ui.Select):
  def __init__(self,view,owner):
   self.owner_view=view
@@ -30,7 +34,8 @@ class ChallengeComposer(discord.ui.View):
    z=db.execute('SELECT id,name,owner_id FROM bowlers WHERE id=? AND owner_id>0',(self.target,)).fetchone()
   if not a or not z or z['owner_id']==i.user.id:return await i.response.send_message('Both players must own different linked bowlers.',ephemeral=True)
   key=(i.guild_id,i.user.id,z['owner_id'])
-  if key in PENDING:return await i.response.send_message('A challenge is already pending.',ephemeral=True)
+  if has_pending_challenge(i.guild_id,i.user.id):
+   return await i.response.send_message('You already have an outstanding challenge. Wait for a reply or expiry.',ephemeral=True)
   from cogs.games import channel_has_active_match
   if channel_has_active_match(i.channel_id):return await i.response.send_message('Channel already has an active or recoverable match.',ephemeral=True)
   PENDING.add(key)

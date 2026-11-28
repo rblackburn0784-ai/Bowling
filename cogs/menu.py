@@ -228,7 +228,15 @@ class AdminMenu(HomeView):
 class BallSelect(discord.ui.Select):
  def __init__(self,bowler_id):
   self.bowler_id=bowler_id;super().__init__(placeholder='Choose primary strike ball',options=[discord.SelectOption(label=v.name,value=k,description=f'Hook {v.hook:.2f} • Length {v.length:.2f} • Control {v.control:.2f}') for k,v in BALLS.items()])
- async def callback(self,i):set_bowler_ball(self.bowler_id,self.values[0]);await edit_panel(i, content=f'🎳 Primary ball set to **{BALLS[self.values[0]].name}**. Spares use Plastic automatically.', view=ArsenalView(self.bowler_id))
+ async def callback(self,i):
+  owner=get_bowler_by_owner(i.user.id)
+  if not owner or owner.id!=self.bowler_id:
+   return await i.response.send_message('Only the linked bowler owner can change equipment.',ephemeral=True)
+  ball_key=self.values[0]
+  if ball_key not in BALLS:
+   return await i.response.send_message('That bowling ball is unavailable.',ephemeral=True)
+  set_bowler_ball(self.bowler_id,ball_key)
+  await edit_panel(i,content=f'🎳 Primary ball set to **{BALLS[ball_key].name}**. Spares use Plastic automatically.',view=ArsenalView(self.bowler_id))
 class ArsenalView(HomeView):
  def __init__(self,bowler_id):super().__init__();self.add_item(BallSelect(bowler_id))
 class CareerView(HomeView):
@@ -266,8 +274,8 @@ class CareerView(HomeView):
   text='\n'.join(f"**{r['stat'].title()}**: {r['score']:+.1f} ({r['evidence']} recent signals)" for r in rows) or 'No strong tendencies yet.'
   await edit_panel(i, content='🧬 **CAREER TENDENCIES**\n'+text+'\n\n±10 sustained evidence triggers an attribute change.', view=CareerView(self.bowler_id))
 class PublicMenu(discord.ui.View):
- def __init__(self,admin=False):
-  super().__init__(timeout=None)
+ def __init__(self,admin=False,persistent=False):
+  super().__init__(timeout=None if persistent else 900)
   if not admin:
    self.remove_item(self.admin)
  @discord.ui.button(label='Create Bowler',emoji='➕',style=discord.ButtonStyle.success,custom_id='gs:create')
