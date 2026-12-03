@@ -12,3 +12,11 @@ data/lane_cards/
 assets/sounds/*.mp3
 assets/sounds/*.ogg
 assets/sounds/*.wav
+# Additional local data/migrations and private files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+data/
+.env.local

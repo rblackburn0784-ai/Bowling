@@ -2,12 +2,12 @@ import csv, io, json, sqlite3, time, base64, pickle, hashlib, copy
 from datetime import datetime
 from contextlib import closing
 from pathlib import Path
-from config import DB_PATH, ROOT
+from config import DB_PATH, ROOT, DATA_DIR
 from storage.database import connect
 from models.bowler import Bowler
 from services.game_engine import GameSession, BowlerGame
 from services.safe_snapshots import restore_rng_state
-BACKUP_DIR=ROOT/'data'/'backups'; EXPORT_DIR=ROOT/'data'/'exports'
+BACKUP_DIR=DATA_DIR/'backups'; EXPORT_DIR=DATA_DIR/'exports'
 def backup_database(reason='change'):
     BACKUP_DIR.mkdir(parents=True,exist_ok=True)
     if not DB_PATH.exists(): return None

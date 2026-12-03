@@ -22,12 +22,13 @@ CREATE TABLE IF NOT EXISTS achievements(id INTEGER PRIMARY KEY AUTOINCREMENT,bow
 @contextmanager
 def connect():
     DB_PATH.parent.mkdir(parents=True,exist_ok=True)
-    con=sqlite3.connect(DB_PATH); con.row_factory=sqlite3.Row; con.execute('PRAGMA foreign_keys=ON')
+    con=sqlite3.connect(DB_PATH, timeout=15); con.row_factory=sqlite3.Row; con.execute('PRAGMA foreign_keys=ON'); con.execute('PRAGMA busy_timeout=15000')
     try: yield con; con.commit()
     finally: con.close()
 
 def init_db():
     with connect() as con:
+        con.execute('PRAGMA journal_mode=WAL')
         con.executescript(SCHEMA)
         cols={r['name'] for r in con.execute('PRAGMA table_info(bowler_stats)')}
         if 'awards' not in cols: con.execute('ALTER TABLE bowler_stats ADD COLUMN awards INTEGER DEFAULT 0')
