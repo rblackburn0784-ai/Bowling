@@ -1,8 +1,9 @@
 import os,logging,discord
 from discord.ext import commands
 from dotenv import load_dotenv
+load_dotenv()
 from storage.database import init_db
-load_dotenv();logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO)
 EXTENSIONS=['cogs.bowlers','cogs.teams','cogs.games','cogs.stats','cogs.admin','cogs.tournaments','cogs.series','cogs.awards','cogs.menu','cogs.director','cogs.features','cogs.av','cogs.simulation_lab','cogs.league','cogs.weekly_gazette']
 class GutterSaints(commands.Bot):
  def __init__(self):super().__init__(command_prefix='!',intents=discord.Intents(guilds=True,members=True))
@@ -22,6 +23,12 @@ class GutterSaints(commands.Bot):
    g=discord.Object(id=int(guild));self.tree.copy_global_to(guild=g);await self.tree.sync(guild=g)
   else:await self.tree.sync()
  async def on_ready(self):print(f'🎳 Logged in as {self.user} ({self.user.id})')
-bot=GutterSaints();token=os.getenv('DISCORD_TOKEN')
-if not token:raise RuntimeError('Set DISCORD_TOKEN in .env')
-bot.run(token)
+bot=GutterSaints()
+
+def main():
+ token=os.getenv('DISCORD_TOKEN')
+ if not token:raise RuntimeError('Set DISCORD_TOKEN in environment variables or .env')
+ bot.run(token)
+
+if __name__=='__main__':
+ main()
