@@ -1,0 +1,331 @@
+"""Connected Bowling Club: mobile pages, Discord OAuth and read-only APIs."""
+import html
+import os
+from urllib.parse import quote
+from aiohttp import web
+from services import web_club
+from services import web_oauth
+
+SCHEME = 'https'
+REFRESH_SECONDS = 25
+
+
+def _h(value):
+    return html.escape(str(value), quote=True)
+
+
+def _shell(title, content, session=None, refresh=False):
+    user = '<a class="navlink" href="/club/me">My Bowler</a>' if session else ''
+    auth = '<a class="pill" href="/auth/discord/start">Sign in with Discord</a>'
+    if session:
+        auth = '<span class="user">' + _h(session.display_name) + '</span>'
+    return """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08101f">
+<meta name="description" content="Gutter Saints Bowling — your connected club.">
+<title>""" + _h(title) + """ · Gutter Saints</title>""" + (
+    '<meta http-equiv="refresh" content="25">' if refresh else ''
+) + """<style>
+:root{color-scheme:dark;--bg:#080f1e;--panel:#12243a;--panel2:#172e45;--line:#31506a;
+--ink:#f6f7f4;--muted:#b6c7d8;--cyan:#60e2f5;--amber:#ffd081}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 65% -15%,#173d58,transparent 57%),var(--bg);color:var(--ink);
+font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;min-height:100vh}
+nav{background:#091524ed;border-bottom:1px solid #31506a;display:flex;align-items:center;
+justify-content:space-between;gap:14px;padding:16px max(14px,calc((100vw - 1050px)/2))}
+.brand{font-weight:900;letter-spacing:.08em;font-size:.94rem}.brand span{color:var(--cyan)}
+a{text-decoration:none;color:inherit}.navlink{color:var(--muted);font-size:.85rem}
+.navitems{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.pill,.button{border:1px solid #59cde0;border-radius:8px;padding:10px 13px;font-size:.85rem;
+font-weight:750;background:#102e40;color:#c8faff;display:inline-block}
+.button{background:var(--cyan);color:#081320;border-color:var(--cyan)}
+.user{font-size:.8rem;color:var(--amber)}
+main{max-width:1050px;padding:42px 18px 70px;margin:auto}
+.kicker{font-size:.74rem;text-transform:uppercase;letter-spacing:.19em;color:var(--cyan);font-weight:800}
+h1{font-size:clamp(2rem,6vw,3.4rem);margin:10px 0 12px;letter-spacing:-.045em;line-height:1.1}
+h2{font-size:1.3rem;margin:5px 0 18px}h3{font-size:1rem;margin:9px 0}
+.lead{max-width:690px;color:var(--muted);line-height:1.6;margin-bottom:26px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);
+border-radius:14px;padding:20px;min-width:0}
+.card p{color:var(--muted);font-size:.89rem;line-height:1.5}
+.card strong.metric{font-size:1.9rem;display:block;color:var(--amber)}
+.card a{color:var(--cyan);font-weight:750}
+.state{border:1px solid var(--line);border-radius:11px;padding:22px;
+background:#0d1b2b;line-height:1.6;color:var(--muted);margin:20px 0}
+.profile{display:grid;grid-template-columns:220px 1fr;gap:22px;align-items:center;margin:24px 0}
+.portrait{height:275px;background:radial-gradient(ellipse at 50% 85%,#28627a,#0d1b2b 70%);
+border:1px solid var(--line);border-radius:12px;display:grid;place-items:end center;overflow:hidden}
+.portrait img{max-width:100%;max-height:265px;object-fit:contain}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{border:1px solid var(--line);background:#0b1a2a;border-radius:8px;padding:12px}
+.stat span{display:block;color:var(--muted);font-size:.76rem}.stat b{font-size:1.4rem;color:var(--amber)}
+.section{margin-top:36px}
+.list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
+font-size:.91rem;color:#dbe9f5}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
+td,th{padding:10px 9px;border-bottom:1px solid #29445c;white-space:nowrap}
+td:first-child{white-space:normal}td.num,th.num{text-align:right}
+.muted{color:var(--muted)}.tag{font-size:.7rem;background:#213d53;border-radius:10px;padding:4px 9px;color:var(--amber)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#819db4;border-top:1px solid #254057;font-size:.8rem}
+@media(max-width:720px){nav{align-items:flex-start;flex-direction:column}.navitems{gap:11px}.grid{grid-template-columns:1fr}
+.profile{grid-template-columns:1fr}.portrait{height:235px;max-width:220px}.portrait img{max-height:230px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:30px 13px 55px}}
+</style></head><body>
+<nav><a class="brand" href="/">🎳 GUTTER <span>SAINTS</span></a>
+<div class="navitems"><a class="navlink" href="/club">Club</a><a class="navlink" href="/club/competitions">Competitions</a>
+<a class="navlink" href="/club/live">Live Alley</a>""" + user + auth + """</div></nav>
+<main>""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8 · SERVER-AUTHORITATIVE PROGRESS</footer>
+</body></html>"""
+
+
+def _not_imported():
+    return ('<div class="state"><h3>Player records not connected yet</h3>'
+            '<p>The Railway database has not been migrated from the existing Discord game. '
+            'This site is running in safe preview mode; existing careers remain untouched.</p>'
+            '<a class="pill" href="/club">Back to Club</a></div>')
+
+
+def _club_page(ready, oauth_ready, connected):
+    login = ('<a href="/club/me" class="button">Open My Bowler</a>' if connected else
+             '<a href="/auth/discord/start" class="button">Connect Discord</a>' if ready and oauth_ready else
+             '<span class="pill">Discord login pending setup</span>')
+    note = ('Your migrated game database is available.' if ready else
+            'Preview only · The original player database is not migrated yet.')
+    return ('<div class="kicker">Chicago · The bowling club</div><h1>YOUR LANE. YOUR LEGACY.</h1>'
+            '<p class="lead">Every strike has a story. Follow your bowler, climb league tables '
+            'and see competitive matches as they happen. The Discord game remains in charge of the results.</p>'
+            '<div class="grid">'
+            '<div class="card"><h3>🎳 My Bowler</h3><p>Career attributes, achievements, progression '
+            'and recent scores.</p><a href="/club/me">View my profile</a></div>'
+            '<div class="card"><h3>🏆 Competitions</h3><p>Seasons, standings and tournament '
+            'activity from the same game data.</p><a href="/club/competitions">View competitions</a></div>'
+            '<div class="card"><h3>📺 Live Alley</h3><p>Watch competitive match progress '
+            'without triggering any extra deliveries.</p><a href="/club/live">See live matches</a></div>'
+            '</div><div class="actions">' + login +
+            '<a class="pill" href="/#bowlers">Explore 20 Bowlers</a></div>'
+            '<p class="lead">' + _h(note) + '</p>')
+
+
+def _table(headers, rows):
+    if not rows:
+        return '<p class="muted">No results recorded yet.</p>'
+    title = '<tr>' + ''.join('<th class="' + ('num' if idx else '') + '">' + _h(col) + '</th>'
+                               for idx, col in enumerate(headers)) + '</tr>'
+    body = ''.join('<tr>' + ''.join('<td class="' + ('num' if idx else '') + '">' +
+                                  _h(v if v is not None else '—') + '</td>'
+                                  for idx, v in enumerate(row)) + '</tr>' for row in rows)
+    return '<div class="tablewrap"><table><thead>' + title + '</thead><tbody>' + body + '</tbody></table></div>'
+
+
+def _personal_page(data, session):
+    if data is None:
+        return '<div class="kicker">My Bowler</div><h1>YOUR CAREER</h1>' + _not_imported()
+    if not data['bowler']:
+        return ('<div class="kicker">My Bowler</div><h1>WELCOME TO THE CLUB</h1>'
+                '<div class="state">Discord account connected as <strong>' + _h(session.display_name) +
+                '</strong>, but no linked bowler exists yet. Create one in Discord with /menu; '
+                'it will appear here automatically.</div>')
+    b = data['bowler']
+    sprite = b.get('sprite_key')
+    if isinstance(sprite, str) and re_sprite(sprite):
+        portrait = '<img alt="Your bowler" src="/art/sprites/' + quote(sprite) + '/1.png">'
+    else:
+        portrait = '<div class="muted" style="align-self:center;padding:30px">🎳 Your Bowler</div>'
+    stats = data.get('statistics') or {}
+    progress = data.get('progress') or {}
+    earned = stats.get('games') or 0
+    avg = round((stats.get('total_pins') or 0) / earned, 1) if earned else '—'
+    details = ''.join('<div class="stat"><span>' + _h(label) + '</span><b>' + _h(b.get(key, '—')) +
+                      '</b></div>' for label, key in [
+                          ('Accuracy','accuracy'),('Style','style'),('Flair','flair'),
+                          ('Consistency','consistency'),('Spin','spin'),('Nerves','nerves')])
+    metrics = ''.join('<div class="stat"><span>' + _h(label) + '</span><b>' + _h(value) +
+                      '</b></div>' for label, value in [
+                          ('Games',stats.get('games','—')),('Average',avg),
+                          ('High Game',stats.get('high_game','—')),('Strikes',stats.get('strikes','—')),
+                          ('Spares',stats.get('spares','—')),('Career XP',progress.get('xp','—'))])
+    recents = [(x.get('score'),x.get('strikes'),x.get('spares'),
+                str(x.get('created_at',''))[:10]) for x in data['recent']]
+    honours = '<ul class="list">' + ''.join('<li>🏅 <strong>' + _h(x['title']) + '</strong> ' +
+              _h(x.get('detail') or '') + '</li>' for x in data['honours']) + '</ul>' if data['honours'] else '<p class="muted">No honours awarded yet.</p>'
+    achievements = '<ul class="list">' + ''.join('<li>⭐ <strong>' + _h(x['title']) + '</strong></li>' for x in data['achievements']) + '</ul>' if data['achievements'] else '<p class="muted">Achievements are earned through Discord games.</p>'
+    return ('<div class="kicker">My Bowler · Linked through Discord</div><h1>' + _h(b['name']) +
+            '</h1><p class="lead">Rank ' + _h(b['rank']) + ' · ' +
+            ('Right-handed' if b['handedness'] == 'R' else 'Left-handed') +
+            ' · Teams: ' + _h(', '.join(data['teams']) or 'Unassigned') + '</p>'
+            '<div class="profile"><div class="portrait">' + portrait + '</div>'
+            '<div><h2>Bowler Attributes</h2><div class="stats">' + details +
+            '</div></div></div><section class="section"><h2>Career Scorecard</h2><div class="stats">' +
+            metrics + '</div></section><section class="section"><h2>Recent Games</h2>' +
+            _table(('Score','Strikes','Spares','Date'),recents) + '</section>'
+            '<div class="grid section"><div class="card"><h2>Career Honours</h2>' + honours +
+            '</div><div class="card"><h2>Achievements</h2>' + achievements +
+            '</div><div class="card"><h2>My Progress</h2><p>Credits: <strong>' +
+            _h(progress.get('credits','—')) + '</strong></p><p>Spent: ' +
+            _h(progress.get('spent','—')) + '</p></div></div>')
+
+
+def re_sprite(sprite):
+    from services.bowler_sprites import installed_sprites
+    return len(sprite) <= 40 and sprite in installed_sprites()
+
+
+def _competitions_page(data):
+    if data is None:
+        return '<div class="kicker">League Office</div><h1>COMPETITIONS</h1>' + _not_imported()
+    fragments = ['<div class="kicker">League Office</div><h1>STANDINGS & SEASONS</h1>',
+                 '<p class="lead">Live standings from your Bowling database. '
+                 'Scores can only change through the Discord game engine.</p>']
+    if data['seasons']:
+        fragments.append('<div class="actions">' + ''.join(
+            '<span class="tag">' + _h(s['name']) + ' · ' + _h(s['status']) + '</span>'
+            for s in data['seasons']) + '</div>')
+    if not data['competitions']:
+        fragments.append('<div class="state">No active or completed competitions yet.</div>')
+    for entry in data['competitions']:
+        standings = [(x['name'],x['played'],x['wins'],x['draws'],x['losses'],x['points'])
+                     for x in entry['standings']]
+        fragments.append('<section class="card section"><span class="tag">' +
+                         _h(entry['state']) + '</span><h2>' + _h(entry['name']) +
+                         '</h2><p>' + _h(entry['kind']) + ' · ' + _h(entry['entrant_type']) +
+                         ' standings</p>' +
+                         _table(('Entrant','P','W','D','L','Pts'),standings) + '</section>')
+    if data['tournaments']:
+        fragments.append('<section class="section"><h2>Tournaments</h2>' +
+                         _table(('Tournament','Status','Format'),[
+                             (t['name'],t['status'],t['format']) for t in data['tournaments']
+                         ]) + '</section>')
+    return ''.join(fragments)
+
+
+def _live_page(data):
+    if data is None:
+        return '<div class="kicker">Live Alley</div><h1>ON THE LANES</h1>' + _not_imported()
+    intro = ('<div class="kicker">Live Alley</div><h1>LIVE BOWLING</h1>'
+             '<p class="lead">Competitive games currently in progress. '
+             'This view refreshes every 25 seconds; it cannot throw, replay or alter a ball.</p>')
+    if not data:
+        return intro + '<div class="state">No competitive matches are currently in progress.</div>'
+    return intro + '<div class="grid">' + ''.join(
+        '<article class="card"><span class="tag">Frame ' + _h(m['frame']) +
+        '</span><h3>' + _h(' vs '.join(m['bowlers'])) + '</h3><p>Oil pattern: ' +
+        _h(m['lane']) + '</p></article>' for m in data) + '</div>'
+
+
+def _login_available(ready):
+    return bool(ready and web_oauth.settings())
+
+
+def register_club_routes(app, ready_fn):
+    manager = web_oauth.OAuthManager()
+    app['club_oauth'] = manager
+
+    async def club_home(request):
+        session = web_oauth.session_from_request(request)
+        ready = ready_fn()
+        return web.Response(text=_shell('Connected Club',
+            _club_page(ready, _login_available(ready), bool(session)), session),
+            content_type='text/html')
+
+    async def competitions(request):
+        session = web_oauth.session_from_request(request)
+        data = web_club.competition_dashboard() if ready_fn() else None
+        return web.Response(text=_shell('Competitions',
+            _competitions_page(data), session), content_type='text/html')
+
+    async def live(request):
+        session = web_oauth.session_from_request(request)
+        data = web_club.live_competitive_matches() if ready_fn() else None
+        return web.Response(text=_shell('Live Alley', _live_page(data), session,
+                                        refresh=bool(data)), content_type='text/html')
+
+    async def my_bowler(request):
+        session = web_oauth.session_from_request(request)
+        if not session:
+            ready = ready_fn()
+            msg = ('<div class="kicker">My Bowler</div><h1>YOUR PRIVATE CAREER</h1>' +
+                   ('<div class="state">Connect your Discord account to access your own records. '
+                    'No one can choose another player’s ID.</div>'
+                    '<a class="button" href="/auth/discord/start">Sign in with Discord</a>'
+                    if _login_available(ready) else
+                    '<div class="state">Discord sign-in is not active yet. '
+                    'Your existing character and progression remain safe.</div>'))
+            return web.Response(text=_shell('My Bowler',msg),content_type='text/html')
+        data = web_club.personal_dashboard(session.discord_id) if ready_fn() else None
+        csrf = _h(session.csrf)
+        out = _personal_page(data, session)
+        out += ('<section class="section"><form method="post" action="/auth/logout">'
+                '<input type="hidden" name="csrf" value="' + csrf + '">'
+                '<button class="pill" type="submit">Sign out of the Club</button></form></section>')
+        return web.Response(text=_shell('My Bowler',out,session),content_type='text/html')
+
+    async def begin_login(request):
+        config = web_oauth.settings()
+        if config is None or not ready_fn():
+            raise web.HTTPServiceUnavailable(text='Discord login is not available until setup and data migration are complete.')
+        try:
+            url, verifier = manager.begin(config)
+        except web_oauth.OAuthUnavailable as err:
+            raise web.HTTPServiceUnavailable(text=str(err)) from err
+        reply = web.HTTPFound(url)
+        reply.set_cookie(web_oauth.OAUTH_COOKIE, verifier, httponly=True, secure=True,
+                         samesite='Lax', path='/auth', max_age=web_oauth.STATE_TTL)
+        return reply
+
+    async def callback(request):
+        config = web_oauth.settings()
+        if config is None or not ready_fn():
+            raise web.HTTPServiceUnavailable(text='Discord login is not configured')
+        state = request.query.get('state')
+        code = request.query.get('code')
+        verifier = request.cookies.get(web_oauth.OAUTH_COOKIE)
+        try:
+            manager.take_state(state, verifier)
+            identity = await web_oauth.exchange_and_identify(config, code)
+            key, session = manager.new_session(identity)
+        except web_oauth.OAuthUnavailable:
+            raise web.HTTPServiceUnavailable(text='Discord login capacity reached') from None
+        except web_oauth.OAuthFailure:
+            raise web.HTTPForbidden(text='Discord sign-in expired or failed; please try again.') from None
+        response = web.HTTPFound('/club/me')
+        response.del_cookie(web_oauth.OAUTH_COOKIE,path='/auth', secure=True,
+                            httponly=True,samesite='Lax')
+        response.set_cookie(web_oauth.COOKIE_NAME,key,secure=True,httponly=True,
+                            samesite='Lax',path='/',max_age=web_oauth.SESSION_TTL)
+        return response
+
+    async def logout(request):
+        data = await request.post()
+        if not manager.logout(request.cookies.get(web_oauth.COOKIE_NAME), data.get('csrf')):
+            raise web.HTTPForbidden(text='Unable to verify sign-out request')
+        response = web.HTTPFound('/club')
+        return web_oauth.remove_cookie(response)
+
+    async def my_api(request):
+        session = web_oauth.require_session(request)
+        if not ready_fn():
+            raise web.HTTPServiceUnavailable(text='Player database is not connected')
+        return web.json_response({'display_name':session.display_name,
+                                  'profile':web_club.personal_dashboard(session.discord_id)})
+
+    async def competition_api(request):
+        return web.json_response({'available':ready_fn(),
+                                  'data':web_club.competition_dashboard() if ready_fn() else None})
+
+    async def live_api(request):
+        return web.json_response({'available':ready_fn(),
+                                  'matches':web_club.live_competitive_matches() if ready_fn() else None})
+
+    app.router.add_get('/club', club_home)
+    app.router.add_get('/club/me', my_bowler)
+    app.router.add_get('/club/competitions', competitions)
+    app.router.add_get('/club/live', live)
+    app.router.add_get('/auth/discord/start', begin_login)
+    app.router.add_get('/auth/discord/callback', callback)
+    app.router.add_post('/auth/logout', logout)
+    app.router.add_get('/api/v1/me', my_api)
+    app.router.add_get('/api/v1/public/competitions', competition_api)
+    app.router.add_get('/api/v1/public/live', live_api)

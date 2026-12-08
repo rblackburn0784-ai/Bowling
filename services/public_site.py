@@ -17,7 +17,7 @@ from config import DB_PATH, ROOT
 from services.bowler_sprites import installed_sprites, sprite_label
 from services.railway_migration import migration_verified
 
-VERSION = '2.9.7a'
+VERSION = '2.9.8'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
@@ -100,12 +100,12 @@ h2{margin:8px 0 12px;font-size:clamp(1.7rem,4vw,2.5rem)}
 footer{padding:35px 20px;border-top:1px solid #22364a;text-align:center;color:#8ba0b6;font-size:.84rem}
 @media(max-width:640px){.links{gap:10px}.links a:last-child{display:none}.stats,.features{grid-template-columns:1fr}.hero{padding:65px 18px 62px;min-height:390px}.container{padding:38px 15px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 </style></head>
-<body><nav><a class="brand" href="/">🎳 GUTTER <span>SAINTS</span></a><div class="links"><a href="#experience">The Game</a><a href="#bowlers">Bowlers</a><a href="#future">What's Next</a></div></nav>
+<body><nav><a class="brand" href="/">🎳 GUTTER <span>SAINTS</span></a><div class="links"><a href="/club">Connected Club</a><a href="#bowlers">Bowlers</a><a href="/club/competitions">Competitions</a></div></nav>
 <section class="hero"><div><div class="eyebrow">CHICAGO AFTER DARK · THE LANES NEVER SLEEP</div>
 <h1>STRIKE LIKE<br> A SAINT.</h1>
 <p>Welcome to Gutter Saints Bowling. Choose your style, build your legacy, and compete for the top spot under the neon.</p>
 <div class="pills"><span class="pill">🎥 LIVE-STYLE BROADCASTS</span><span class="pill">🏆 TOURNAMENTS</span><span class="pill">🎳 20 CUSTOM BOWLERS</span></div>
-<a class="cta" href="#bowlers">Meet the Bowlers</a><a class="cta alt" href="#experience">Explore the Game</a>
+<a class="cta" href="/club">Enter the Bowling Club</a><a class="cta alt" href="#bowlers">Meet the Bowlers</a>
 </div></section>
 <main><div class="container"><div class="stats">
 <div class="stat"><strong>20</strong><span>Playable character styles</span></div>
@@ -119,8 +119,8 @@ footer{padding:35px 20px;border-top:1px solid #22364a;text-align:center;color:#8
 <section class="container" id="bowlers"><div class="kicker">Choose your look</div><h2>The Bowler Line-up</h2>
 <p class="sub">Twenty distinctive bowlers with full five-frame animations and a separate victory pose. Selection and saving are currently handled in Discord.</p>
 <div class="gallery">""" + ''.join(cards) + """</div></section>
-<section class="container" id="future"><div class="kicker">Road to the connected game</div><h2>Discord today. Web play tomorrow.</h2>
-<p class="sub">Account linking, live match tracking and browser gameplay are planned for the next stages. This foundation doesn't expose player accounts, accept shots or update scores on the web.</p>
+<section class="container" id="future"><div class="kicker">Your Connected Club</div><h2>Discord today. Career dashboards on the web.</h2>
+<p class="sub">Read-only career dashboards, competition tables and live match summaries are built. Discord sign-in activates after OAuth credentials and the verified player database are configured. Bowling deliveries remain controlled by Discord.</p>
 <p class="note"><strong>Service status:</strong> """ + html.escape(state) + """ · """ + html.escape(data_line) + """</p></section></main>
 <footer>GUTTER SAINTS BOWLING · RAILWAY FOUNDATION v""" + VERSION + """ · BUILT FOR THE LANE</footer></body></html>"""
 
@@ -130,10 +130,10 @@ async def security_headers(request, handler):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['Cache-Control'] = 'no-store' if request.path.startswith('/api/') else 'public, max-age=300'
+    response.headers['Cache-Control'] = ('no-store' if request.path.startswith(('/api/','/auth/','/club/me')) else 'public, max-age=300')
     response.headers['Content-Security-Policy'] = (
         "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; "
-        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     )
     return response
 
@@ -191,4 +191,6 @@ def create_public_app(discord_bot=None):
     app.router.add_get('/art/start.png', start_art)
     app.router.add_get('/art/sprites/{key}/{name}', sprite)
     app.router.add_get('/robots.txt', robots)
+    from services.web_club_ui import register_club_routes
+    register_club_routes(app, migration_ready)
     return app
