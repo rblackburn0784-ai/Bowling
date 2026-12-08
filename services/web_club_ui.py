@@ -97,7 +97,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8a · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8b · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -263,8 +263,14 @@ def _connection_page(info):
         '</p></article>'
         for label, passed, description in items
     )
+    preview = ('' if info['phase'] != 'preview' else
+        '<aside class="preview-strip" role="status">'
+        '<strong>Preview mode — existing careers protected</strong>'
+        '<p>Player records and Discord account linking are not active yet. '
+        'The current bowling game remains authoritative until its database is '
+        'verified and cut over privately.</p></aside>')
     return (
-        '<div class="kicker">The Bowling Club · Connection Centre</div>'
+        preview + '<div class="kicker">The Bowling Club · Connection Centre</div>'
         '<h1>CONNECTION STATUS</h1>'
         '<p class="lead">Follow the path from a public preview to a fully linked '
         'Discord bowling club. This page reports only service milestones, '
