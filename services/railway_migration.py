@@ -226,7 +226,7 @@ def import_private(source, manifest_path, destination=DB_PATH, replace=False):
         info = {
             'format': FORMAT, 'database': dest.name,
             'sha256': sha256_file(src), 'counts': counts,
-            'imported_at': _utc_now(),
+            'imported_at': _utc_now(), 'import_id': uuid.uuid4().hex,
         }
         receipt_path(dest).unlink(missing_ok=True)
         os.replace(temp, dest)

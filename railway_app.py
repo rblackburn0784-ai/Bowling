@@ -1,7 +1,8 @@
 """Railway process: lightweight public website and optional Discord bot worker.
 
 The bot remains OFF until BOWLING_DATA_READY=1, RAILWAY_RUN_BOT=1,
-DISCORD_TOKEN is configured, and an existing valid SQLite DB is present.
+DISCORD_TOKEN is configured, an existing valid SQLite DB is present,
+and the private production cutover has been approved.
 This prevents accidentally launching an empty second game while migrating.
 """
 import asyncio

@@ -57,6 +57,12 @@ class CutoverTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         self.assertFalse(c.approved(self.db))
 
+    def test_reimport_same_snapshot_invalidates_approval(self):
+        self.approve()
+        m.import_private(self.transfer / 'gutter_saints.db',
+                         self.transfer / 'manifest.json', self.db, replace=True)
+        self.assertFalse(c.approved(self.db))
+
     def test_invalid_approval_fails_closed(self):
         c.approval_path(self.db).write_text('invalid')
         self.assertFalse(c.approved(self.db))
