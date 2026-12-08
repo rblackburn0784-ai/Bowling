@@ -140,7 +140,9 @@ def live_competitive_matches():
     results = []
     with closing(db):
         rows = db.execute(
-            'SELECT state_json FROM active_sessions ORDER BY updated_at DESC LIMIT 25'
+            "SELECT state_json,updated_at FROM active_sessions "
+            "WHERE updated_at >= datetime('now','-2 hours') "
+            "ORDER BY updated_at DESC LIMIT 25"
         ).fetchall()
         for row in rows:
             try:
@@ -170,7 +172,8 @@ def live_competitive_matches():
                     frame_no = 0
                 results.append({'bowlers': names,
                                 'frame': min(frame_no + 1, 10),
-                                'lane': str(payload.get('lane', 'house'))[:24]})
+                                'lane': str(payload.get('lane', 'house'))[:24],
+                                'updated_at': str(row['updated_at'])[:19]})
             except (ValueError, TypeError, KeyError):
                 continue
             if len(results) >= 8:

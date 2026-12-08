@@ -14,11 +14,17 @@ def _h(value):
     return html.escape(str(value), quote=True)
 
 
-def _shell(title, content, session=None, refresh=False):
+def _shell(title, content, session=None, refresh=False, login_available=False):
     user = '<a class="navlink" href="/club/me">My Bowler</a>' if session else ''
-    auth = '<a class="pill" href="/auth/discord/start">Sign in with Discord</a>'
+    auth = ('<a class="pill" href="/auth/discord/start">Sign in with Discord</a>'
+            if login_available else '<span class="tag" role="status">Club preview</span>')
     if session:
         auth = '<span class="user">' + _h(session.display_name) + '</span>'
+    active = {'Connected Club':'/club','Competitions':'/club/competitions',
+              'Live Alley':'/club/live','My Bowler':'/club/me'}.get(title)
+    def nav(label,path):
+        marker = ' aria-current="page"' if active == path else ''
+        return '<a class="navlink" href="' + path + '"' + marker + '>' + label + '</a>'
     return """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08101f">
@@ -29,6 +35,13 @@ def _shell(title, content, session=None, refresh=False):
 :root{color-scheme:dark;--bg:#080f1e;--panel:#12243a;--panel2:#172e45;--line:#31506a;
 --ink:#f6f7f4;--muted:#b6c7d8;--cyan:#60e2f5;--amber:#ffd081}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.skip{position:absolute;top:-90px;left:12px;z-index:99;padding:12px;background:var(--cyan);color:#081320;border-radius:8px}
+.skip:focus{top:8px}[aria-current="page"]{color:var(--cyan);font-weight:850;text-decoration:underline;text-underline-offset:6px}
+.preview-strip{margin:0 0 26px;border:1px solid #486179;border-left:4px solid var(--amber);background:#13243a;border-radius:10px;padding:13px 16px;color:#f7e5c0;line-height:1.5}
+.preview-strip strong{display:block;color:var(--amber);margin-bottom:3px}.preview-strip p{margin:0;color:var(--muted);font-size:.87rem}
+.button[aria-disabled="true"]{opacity:.62;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{background:radial-gradient(ellipse at 65% -15%,#173d58,transparent 57%),var(--bg);color:var(--ink);
 font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;min-height:100vh}
 nav{background:#091524ed;border-bottom:1px solid #31506a;display:flex;align-items:center;
@@ -36,6 +49,7 @@ justify-content:space-between;gap:14px;padding:16px max(14px,calc((100vw - 1050p
 .brand{font-weight:900;letter-spacing:.08em;font-size:.94rem}.brand span{color:var(--cyan)}
 a{text-decoration:none;color:inherit}.navlink{color:var(--muted);font-size:.85rem}
 .navitems{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.navitems a{min-height:36px;display:inline-flex;align-items:center}.navitems .tag{display:inline-flex;align-items:center;min-height:30px}
 .pill,.button{border:1px solid #59cde0;border-radius:8px;padding:10px 13px;font-size:.85rem;
 font-weight:750;background:#102e40;color:#c8faff;display:inline-block}
 .button{background:var(--cyan);color:#081320;border-color:var(--cyan)}
@@ -65,6 +79,8 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 font-size:.91rem;color:#dbe9f5}
 .tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
+thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
+table{font-variant-numeric:tabular-nums}
 td,th{padding:10px 9px;border-bottom:1px solid #29445c;white-space:nowrap}
 td:first-child{white-space:normal}td.num,th.num{text-align:right}
 .muted{color:var(--muted)}.tag{font-size:.7rem;background:#213d53;border-radius:10px;padding:4px 9px;color:var(--amber)}
@@ -74,10 +90,11 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 .profile{grid-template-columns:1fr}.portrait{height:235px;max-width:220px}.portrait img{max-height:230px}
 .stats{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:30px 13px 55px}}
 </style></head><body>
-<nav><a class="brand" href="/">🎳 GUTTER <span>SAINTS</span></a>
-<div class="navitems"><a class="navlink" href="/club">Club</a><a class="navlink" href="/club/competitions">Competitions</a>
-<a class="navlink" href="/club/live">Live Alley</a>""" + user + auth + """</div></nav>
-<main>""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8 · SERVER-AUTHORITATIVE PROGRESS</footer>
+<a class="skip" href="#main-content">Skip to content</a>
+<nav aria-label="Club navigation"><a class="brand" href="/">🎳 GUTTER <span>SAINTS</span></a>
+<div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
+    nav('Live Alley','/club/live') + user + auth) + """</div></nav>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8a · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -91,10 +108,14 @@ def _not_imported():
 def _club_page(ready, oauth_ready, connected):
     login = ('<a href="/club/me" class="button">Open My Bowler</a>' if connected else
              '<a href="/auth/discord/start" class="button">Connect Discord</a>' if ready and oauth_ready else
-             '<span class="pill">Discord login pending setup</span>')
+             '<span class="button" aria-disabled="true">Discord connection pending</span>')
     note = ('Your migrated game database is available.' if ready else
             'Preview only · The original player database is not migrated yet.')
-    return ('<div class="kicker">Chicago · The bowling club</div><h1>YOUR LANE. YOUR LEGACY.</h1>'
+    preview = ('' if ready else
+        '<aside class="preview-strip" role="status"><strong>Preview mode — player data protected</strong>'
+        '<p>The club is online, but your existing player database has not been migrated. '
+        'No careers or scores are being reset.</p></aside>')
+    return (preview + '<div class="kicker">Chicago · The bowling club</div><h1>YOUR LANE. YOUR LEGACY.</h1>'
             '<p class="lead">Every strike has a story. Follow your bowler, climb league tables '
             'and see competitive matches as they happen. The Discord game remains in charge of the results.</p>'
             '<div class="grid">'
@@ -112,11 +133,11 @@ def _club_page(ready, oauth_ready, connected):
 def _table(headers, rows):
     if not rows:
         return '<p class="muted">No results recorded yet.</p>'
-    title = '<tr>' + ''.join('<th class="' + ('num' if idx else '') + '">' + _h(col) + '</th>'
-                               for idx, col in enumerate(headers)) + '</tr>'
-    body = ''.join('<tr>' + ''.join('<td class="' + ('num' if idx else '') + '">' +
+    title = '<tr>' + ''.join('<th scope="col">' + _h(col) + '</th>'
+                               for col in headers) + '</tr>'
+    body = ''.join('<tr>' + ''.join('<td class="' + ('num' if isinstance(v,(int,float)) else '') + '">' +
                                   _h(v if v is not None else '—') + '</td>'
-                                  for idx, v in enumerate(row)) + '</tr>' for row in rows)
+                                  for v in row) + '</tr>' for row in rows)
     return '<div class="tablewrap"><table><thead>' + title + '</thead><tbody>' + body + '</tbody></table></div>'
 
 
@@ -205,14 +226,16 @@ def _live_page(data):
     if data is None:
         return '<div class="kicker">Live Alley</div><h1>ON THE LANES</h1>' + _not_imported()
     intro = ('<div class="kicker">Live Alley</div><h1>LIVE BOWLING</h1>'
-             '<p class="lead">Competitive games currently in progress. '
-             'This view refreshes every 25 seconds; it cannot throw, replay or alter a ball.</p>')
+             '<p class="lead">Recently updated competitive match records (within the last two hours). '
+             'Games may be paused between bowls. This view refreshes every 25 seconds '
+             'and cannot throw, replay or change a ball.</p>')
     if not data:
         return intro + '<div class="state">No competitive matches are currently in progress.</div>'
     return intro + '<div class="grid">' + ''.join(
         '<article class="card"><span class="tag">Frame ' + _h(m['frame']) +
         '</span><h3>' + _h(' vs '.join(m['bowlers'])) + '</h3><p>Oil pattern: ' +
-        _h(m['lane']) + '</p></article>' for m in data) + '</div>'
+        _h(m['lane']) + '</p><p class="muted">Last saved: ' +
+        _h(m.get('updated_at','—')) + ' UTC</p></article>' for m in data) + '</div>'
 
 
 def _login_available(ready):
@@ -227,20 +250,22 @@ def register_club_routes(app, ready_fn):
         session = web_oauth.session_from_request(request)
         ready = ready_fn()
         return web.Response(text=_shell('Connected Club',
-            _club_page(ready, _login_available(ready), bool(session)), session),
+            _club_page(ready, _login_available(ready), bool(session)), session,
+            login_available=_login_available(ready)),
             content_type='text/html')
 
     async def competitions(request):
         session = web_oauth.session_from_request(request)
         data = web_club.competition_dashboard() if ready_fn() else None
         return web.Response(text=_shell('Competitions',
-            _competitions_page(data), session), content_type='text/html')
+            _competitions_page(data), session,
+            login_available=_login_available(ready_fn())), content_type='text/html')
 
     async def live(request):
         session = web_oauth.session_from_request(request)
         data = web_club.live_competitive_matches() if ready_fn() else None
         return web.Response(text=_shell('Live Alley', _live_page(data), session,
-                                        refresh=bool(data)), content_type='text/html')
+                                        refresh=bool(data), login_available=_login_available(ready_fn())), content_type='text/html')
 
     async def my_bowler(request):
         session = web_oauth.session_from_request(request)
@@ -253,14 +278,16 @@ def register_club_routes(app, ready_fn):
                     if _login_available(ready) else
                     '<div class="state">Discord sign-in is not active yet. '
                     'Your existing character and progression remain safe.</div>'))
-            return web.Response(text=_shell('My Bowler',msg),content_type='text/html')
+            return web.Response(text=_shell('My Bowler',msg,
+                login_available=_login_available(ready)),content_type='text/html')
         data = web_club.personal_dashboard(session.discord_id) if ready_fn() else None
         csrf = _h(session.csrf)
         out = _personal_page(data, session)
         out += ('<section class="section"><form method="post" action="/auth/logout">'
                 '<input type="hidden" name="csrf" value="' + csrf + '">'
                 '<button class="pill" type="submit">Sign out of the Club</button></form></section>')
-        return web.Response(text=_shell('My Bowler',out,session),content_type='text/html')
+        return web.Response(text=_shell('My Bowler',out,session,
+            login_available=_login_available(ready_fn())),content_type='text/html')
 
     async def begin_login(request):
         config = web_oauth.settings()
