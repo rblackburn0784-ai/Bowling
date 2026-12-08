@@ -242,9 +242,9 @@ def _scorecard(match):
         cells.extend(['<td>—</td>'] * (10 - len(cells)))
         rows.append('<tr><td>' + _h(card['name']) + '</td>' + ''.join(cells) +
                     '<td>' + _h(card['confirmed_score']) + '</td></tr>')
-    return ('<div class="scorecards"><table><thead><tr><th>Bowler</th>' +
-            ''.join('<th>' + str(i) + '</th>' for i in range(1, 11)) +
-            '<th>Confirmed</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>')
+    return ('<div class="scorecards"><table><thead><tr><th scope="col">Bowler</th>' +
+            ''.join('<th scope="col">' + str(i) + '</th>' for i in range(1, 11)) +
+            '<th scope="col">Confirmed</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>')
 
 
 def _recent_results(data):

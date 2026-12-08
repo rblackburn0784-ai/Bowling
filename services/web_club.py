@@ -107,7 +107,7 @@ def competition_dashboard():
             kind = competition['entrant_type']
             # The table name is never user-supplied SQL.
             name_join = (
-                'JOIN bowlers e ON e.id=s.entrant_id' if kind == 'bowler'
+                'JOIN bowlers e ON e.id=s.entrant_id' if kind in ('bowler', 'individual')
                 else 'JOIN teams e ON e.id=s.entrant_id'
             )
             standings = db.execute(
@@ -195,14 +195,14 @@ def recent_competitive_results():
     with closing(db):
         rows = db.execute("""
             SELECT c.name AS competition, f.home_score, f.away_score, f.played_at,
-              CASE WHEN c.entrant_type='bowler' THEN hb.name ELSE ht.name END AS home,
-              CASE WHEN c.entrant_type='bowler' THEN ab.name ELSE at.name END AS away
+              CASE WHEN c.entrant_type IN ('bowler','individual') THEN hb.name ELSE ht.name END AS home,
+              CASE WHEN c.entrant_type IN ('bowler','individual') THEN ab.name ELSE at.name END AS away
             FROM fixtures f JOIN competitions c ON c.id=f.competition_id
             LEFT JOIN bowlers hb ON hb.id=f.home_id
             LEFT JOIN bowlers ab ON ab.id=f.away_id
             LEFT JOIN teams ht ON ht.id=f.home_id
             LEFT JOIN teams at ON at.id=f.away_id
-            WHERE c.state IN ('active','completed') AND f.status='completed'
+            WHERE c.state IN ('active','completed') AND f.status='complete'
               AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL
             ORDER BY f.played_at DESC, f.id DESC LIMIT 10
         """).fetchall()

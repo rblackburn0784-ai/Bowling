@@ -193,6 +193,28 @@ class ClubDataQueries(unittest.TestCase):
         self.assertNotIn('NEVER_REVEAL',json.dumps(rows))
         self.assertNotIn('owner_id',json.dumps(rows))
 
+    def test_recent_results_only_published_complete_fixtures(self):
+        with sqlite3.connect(self.path) as db:
+            db.executescript("""
+                CREATE TABLE fixtures(id INTEGER PRIMARY KEY, competition_id INTEGER,
+                   home_id INTEGER, away_id INTEGER, home_score INTEGER, away_score INTEGER,
+                   status TEXT, played_at TEXT);
+                INSERT INTO competitions VALUES (3,'Singles Cup','cup','active','individual',1);
+                INSERT INTO competitions VALUES (4,'Private Draft','cup','draft','individual',1);
+                INSERT INTO competition_standings VALUES (3,1,1,1,0,0,3,180,100);
+                INSERT INTO fixtures VALUES (1,3,1,2,180,100,'complete',datetime('now'));
+                INSERT INTO fixtures VALUES (2,3,1,2,190,100,'scheduled',datetime('now'));
+                INSERT INTO fixtures VALUES (3,4,1,2,200,100,'complete',datetime('now'));
+            """)
+        results = web_club.recent_competitive_results()
+        self.assertEqual(len(results),1)
+        self.assertEqual(results[0]['home'],'Saint <script>')
+        self.assertEqual(results[0]['away'],'Other Bowler')
+        self.assertEqual(results[0]['home_score'],180)
+        singles = next(c for c in web_club.competition_dashboard()['competitions']
+                       if c['name']=='Singles Cup')
+        self.assertEqual(singles['standings'][0]['name'],'Saint <script>')
+
     def test_stale_match_snapshot_is_not_presented_as_live(self):
         with sqlite3.connect(self.path) as db:
             db.execute("UPDATE active_sessions SET updated_at=datetime('now','-3 hours') "
