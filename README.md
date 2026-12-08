@@ -1,3 +1,9 @@
+# v2.9.8c — Production Cutover & Live Synchronisation
+
+The hosted Discord worker now requires a private operator approval bound to the verified migration receipt. Verified online backup and revocation commands are documented in [the production cutover guide](docs/v2.9.8c_production_cutover.md). Do not activate the worker until the current local database is imported, the original bot stopped, and an independent backup verified.
+
+---
+
 # v2.9.8b — Cutover Readiness
 
 The [Connection Status page](https://gutter-saints-bowling-production.up.railway.app/club/connection) displays safe, non-personal progress towards shared Discord and website gameplay. A new private synthetic migration rehearsal (`python -m services.cutover_readiness drill`) tests export/verification/import without touching player data.
