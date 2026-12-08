@@ -5,6 +5,7 @@ from urllib.parse import quote
 from aiohttp import web
 from services import web_club
 from services import web_oauth
+from services.cutover_readiness import public_status
 
 SCHEME = 'https'
 REFRESH_SECONDS = 25
@@ -21,7 +22,8 @@ def _shell(title, content, session=None, refresh=False, login_available=False):
     if session:
         auth = '<span class="user">' + _h(session.display_name) + '</span>'
     active = {'Connected Club':'/club','Competitions':'/club/competitions',
-              'Live Alley':'/club/live','My Bowler':'/club/me'}.get(title)
+              'Live Alley':'/club/live','My Bowler':'/club/me',
+              'Connection Status':'/club/connection'}.get(title)
     def nav(label,path):
         marker = ' aria-current="page"' if active == path else ''
         return '<a class="navlink" href="' + path + '"' + marker + '>' + label + '</a>'
@@ -93,8 +95,9 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <a class="skip" href="#main-content">Skip to content</a>
 <nav aria-label="Club navigation"><a class="brand" href="/">🎳 GUTTER <span>SAINTS</span></a>
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
-    nav('Live Alley','/club/live') + user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8a · SERVER-AUTHORITATIVE PROGRESS</footer>
+    nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
+    user + auth) + """</div></nav>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8b · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -102,6 +105,7 @@ def _not_imported():
     return ('<div class="state"><h3>Player records not connected yet</h3>'
             '<p>The Railway database has not been migrated from the existing Discord game. '
             'This site is running in safe preview mode; existing careers remain untouched.</p>'
+            '<a class="pill" href="/club/connection">Connection Status</a> '
             '<a class="pill" href="/club">Back to Club</a></div>')
 
 
@@ -126,7 +130,8 @@ def _club_page(ready, oauth_ready, connected):
             '<div class="card"><h3>📺 Live Alley</h3><p>Watch competitive match progress '
             'without triggering any extra deliveries.</p><a href="/club/live">See live matches</a></div>'
             '</div><div class="actions">' + login +
-            '<a class="pill" href="/#bowlers">Explore 20 Bowlers</a></div>'
+            '<a class="pill" href="/#bowlers">Explore 20 Bowlers</a>'
+            '<a class="pill" href="/club/connection">Connection Status</a></div>'
             '<p class="lead">' + _h(note) + '</p>')
 
 
@@ -238,6 +243,50 @@ def _live_page(data):
         _h(m.get('updated_at','—')) + ' UTC</p></article>' for m in data) + '</div>'
 
 
+def _connection_page(info):
+    """Public, secret-free setup progress; no migration operations are exposed."""
+    checks = info['checks']
+    items = (
+        ('🌐 Website online', checks['website'],
+         'The Gutter Saints club pages and character gallery are online.'),
+        ('🗃️ Player records', checks['player_records'],
+         'Existing careers and competition history must be imported privately.'),
+        ('🔐 Discord sign-in', checks['account_sign_in'],
+         'Login requires the migrated database and verified Discord OAuth setup.'),
+        ('🎳 Hosted Discord game', checks['discord_gateway'],
+         'The Railway bot remains disabled until the real game is safely cut over.'),
+    )
+    steps = ''.join(
+        '<article class="card"><span class="tag">' +
+        ('Ready' if passed else 'Pending') +
+        '</span><h3>' + _h(label) + '</h3><p>' + _h(description) +
+        '</p></article>'
+        for label, passed, description in items
+    )
+    preview = ('' if info['phase'] != 'preview' else
+        '<aside class="preview-strip" role="status">'
+        '<strong>Preview mode — existing careers protected</strong>'
+        '<p>Player records and Discord account linking are not active yet. '
+        'The current bowling game remains authoritative until its database is '
+        'verified and cut over privately.</p></aside>')
+    return (
+        preview + '<div class="kicker">The Bowling Club · Connection Centre</div>'
+        '<h1>CONNECTION STATUS</h1>'
+        '<p class="lead">Follow the path from a public preview to a fully linked '
+        'Discord bowling club. This page reports only service milestones, '
+        'never secrets or individual player information.</p>'
+        '<div class="grid">' + steps + '</div>'
+        '<section class="section"><h2>What happens next?</h2>'
+        '<div class="state" role="status">' + _h(info['next_step']) + '</div>'
+        '<p class="lead">Your bowler progression is not reset or recreated by '
+        'viewing these pages. Database transfer and activation are private '
+        'operator steps, not public website actions.</p>'
+        '<div class="actions"><a class="button" href="/club">Return to Club</a>'
+        '<a class="pill" href="/club/competitions">View Competitions</a></div>'
+        '</section>'
+    )
+
+
 def _login_available(ready):
     return bool(ready and web_oauth.settings())
 
@@ -253,6 +302,19 @@ def register_club_routes(app, ready_fn):
             _club_page(ready, _login_available(ready), bool(session)), session,
             login_available=_login_available(ready)),
             content_type='text/html')
+
+    async def connection_status(request):
+        session = web_oauth.session_from_request(request)
+        status = public_status(request.app['discord_bot'])
+        ready = ready_fn()
+        return web.Response(
+            text=_shell('Connection Status', _connection_page(status), session,
+                        login_available=_login_available(ready)),
+            content_type='text/html'
+        )
+
+    async def connection_api(request):
+        return web.json_response(public_status(request.app['discord_bot']))
 
     async def competitions(request):
         session = web_oauth.session_from_request(request)
@@ -347,6 +409,8 @@ def register_club_routes(app, ready_fn):
                                   'matches':web_club.live_competitive_matches() if ready_fn() else None})
 
     app.router.add_get('/club', club_home)
+    app.router.add_get('/club/connection', connection_status)
+    app.router.add_get('/api/v1/public/connection', connection_api)
     app.router.add_get('/club/me', my_bowler)
     app.router.add_get('/club/competitions', competitions)
     app.router.add_get('/club/live', live)
