@@ -12,6 +12,7 @@ from aiohttp import web
 from bot import bot
 from config import DB_PATH, DATA_DIR
 from services.public_site import create_public_app, migration_ready
+from services.worker_lock import DiscordWorkerLock
 
 log = logging.getLogger('gutter_saints.railway')
 
@@ -32,8 +33,10 @@ async def run():
     try:
         if bot_requested and has_token and migrated:
             log.info('Starting ONE Discord gateway worker (persistent DB: %s)', DB_PATH)
-            async with bot:
-                await bot.start(os.environ['DISCORD_TOKEN'])
+            # The advisory lock stays held for the entire Discord gateway lifetime.
+            with DiscordWorkerLock():
+                async with bot:
+                    await bot.start(os.environ['DISCORD_TOKEN'])
         else:
             log.warning(
                 'Discord worker disabled: RAILWAY_RUN_BOT=%s; token_configured=%s; migrated_db_ready=%s. '

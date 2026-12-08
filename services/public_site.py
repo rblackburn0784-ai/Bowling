@@ -15,8 +15,9 @@ from aiohttp import web
 
 from config import DB_PATH, ROOT
 from services.bowler_sprites import installed_sprites, sprite_label
+from services.railway_migration import migration_verified
 
-VERSION = '2.9.7'
+VERSION = '2.9.7a'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
@@ -27,22 +28,8 @@ def _bot_flag():
     return os.getenv('RAILWAY_RUN_BOT', '0') == '1'
 
 def migration_ready():
-    """Never start a Railway Discord gateway against an empty or bad database."""
-    if not _database_flag() or not DB_PATH.is_file():
-        return False
-    try:
-        database_uri = 'file:' + quote(str(DB_PATH.resolve()), safe='/:') + '?mode=ro'
-        with sqlite3.connect(database_uri, uri=True, timeout=5) as db:
-            valid = db.execute('PRAGMA quick_check').fetchone()
-            if not valid or valid[0] != 'ok':
-                return False
-            needed = {row[0] for row in db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' "
-                "AND name IN ('bowlers','games','deliveries')"
-            )}
-            return needed == {'bowlers','games','deliveries'}
-    except (sqlite3.Error, OSError, ValueError):
-        return False
+    """Require a verified private import before any Railway Discord startup."""
+    return _database_flag() and migration_verified(DB_PATH)
 
 def _public_totals():
     if not migration_ready():

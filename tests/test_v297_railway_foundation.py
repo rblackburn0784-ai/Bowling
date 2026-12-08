@@ -32,14 +32,20 @@ class RailwayDataTests(unittest.TestCase):
                 self.assertFalse(migration_ready())
 
     def test_valid_imported_db_allows_read_only_statistics(self):
+        from services.railway_migration import export_private, import_private
         with tempfile.TemporaryDirectory() as folder:
-            db = Path(folder) / 'gutter_saints.db'
-            with sqlite3.connect(db) as con:
-                con.execute('CREATE TABLE bowlers(id INTEGER)')
-                con.execute('CREATE TABLE games(id INTEGER,status TEXT)')
-                con.execute('CREATE TABLE deliveries(id INTEGER)')
-                con.execute('INSERT INTO bowlers VALUES (1)')
-                con.execute("INSERT INTO games VALUES (1,'completed')")
+            root = Path(folder)
+            src = root / 'source.db'
+            db = root / 'gutter_saints.db'
+            with sqlite3.connect(src) as con:
+                for table in ('bowlers', 'games', 'deliveries', 'bowler_stats', 'tournaments'):
+                    con.execute('CREATE TABLE '+table+'(id INTEGER PRIMARY KEY, status TEXT)')
+                con.execute("INSERT INTO bowlers VALUES (1, 'active')")
+                con.execute("INSERT INTO games VALUES (1, 'completed')")
+            export_private(src, root / 'transfer')
+            with patch.dict(os.environ, {'BOWLING_DATA_READY':'0','RAILWAY_RUN_BOT':'0'}):
+                import_private(root/'transfer'/'gutter_saints.db',
+                               root/'transfer'/'manifest.json', db)
             with patch.object(public_site,'DB_PATH',db), patch.dict(os.environ,{'BOWLING_DATA_READY':'1'}):
                 self.assertTrue(migration_ready())
                 self.assertEqual(public_site._public_totals(), {'bowlers':1,'games':1})
@@ -83,7 +89,7 @@ class PublicSiteTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ,{'BOWLING_DATA_READY':'0'}):
             health=await self.client.get('/healthz')
             self.assertEqual(health.status,200)
-            self.assertEqual((await health.json())['version'],'2.9.7')
+            self.assertEqual((await health.json())['version'],'2.9.7a')
             ready=await self.client.get('/readyz')
             self.assertEqual(ready.status,503)
             overview=await self.client.get('/api/v1/public/overview')
