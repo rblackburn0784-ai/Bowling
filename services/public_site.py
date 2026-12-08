@@ -17,7 +17,7 @@ from config import DB_PATH, ROOT
 from services.bowler_sprites import installed_sprites, sprite_label
 from services.railway_migration import migration_verified
 
-VERSION = '2.9.8'
+VERSION = '2.9.8a'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
@@ -126,11 +126,16 @@ footer{padding:35px 20px;border-top:1px solid #22364a;text-align:center;color:#8
 
 @web.middleware
 async def security_headers(request, handler):
-    response = await handler(request)
+    try:
+        response = await handler(request)
+    except web.HTTPException as error:
+        # Include security and cache headers even on 401/403/404 and OAuth redirects.
+        response = error
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['Cache-Control'] = ('no-store' if request.path.startswith(('/api/','/auth/','/club/me')) else 'public, max-age=300')
+    response.headers['Cache-Control'] = ('no-store' if request.path.startswith(('/api/','/auth/','/club')) else 'public, max-age=300')
+    response.headers['Vary'] = 'Cookie'
     response.headers['Content-Security-Policy'] = (
         "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; "
         "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"

@@ -157,10 +157,10 @@ class ClubDataQueries(unittest.TestCase):
                                 'frame':6}], 'rng_state':'NEVER_REVEAL'}
             private={'friendly_challenge':True,'competition_id':2,'turn':0,
                      'players':[{'bowler':{'name':'Private Challenge'},'frame':3}]}
-            db.execute('INSERT INTO active_sessions VALUES (?,?,?)',
-                       (12,json.dumps(public),'2026-12-08'))
-            db.execute('INSERT INTO active_sessions VALUES (?,?,?)',
-                       (13,json.dumps(private),'2026-12-08'))
+            db.execute("INSERT INTO active_sessions VALUES (?,?,datetime('now'))",
+                       (12,json.dumps(public)))
+            db.execute("INSERT INTO active_sessions VALUES (?,?,datetime('now'))",
+                       (13,json.dumps(private)))
 
     def test_private_profile_is_owner_scoped_and_sanitised(self):
         value = web_club.personal_dashboard(USER_A)
@@ -192,6 +192,12 @@ class ClubDataQueries(unittest.TestCase):
         self.assertEqual(rows[0]['bowlers'],['Saint'])
         self.assertNotIn('NEVER_REVEAL',json.dumps(rows))
         self.assertNotIn('owner_id',json.dumps(rows))
+
+    def test_stale_match_snapshot_is_not_presented_as_live(self):
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE active_sessions SET updated_at=datetime('now','-3 hours') "
+                       "WHERE channel_id=12")
+        self.assertEqual(web_club.live_competitive_matches(), [])
 
     def test_all_club_data_functions_fail_closed_before_import(self):
         with patch.dict(os.environ,{'BOWLING_DATA_READY':'0'}):
