@@ -1,3 +1,15 @@
+# Gutter Saints Bowling
+
+## v2.9.7a — Railway Database Migration & Discord Cutover
+
+The Railway-hosted public website is deployed in safe preview mode. This update adds a private SQLite export/verification/import workflow, integrity manifest, migration receipt and an exclusive Discord worker lock. Your real player database must be migrated before enabling Railway's Discord gateway.
+
+**The live service remains gated:** BOWLING_DATA_READY=0 and RAILWAY_RUN_BOT=0. Do not turn both on until the original database and a secure DISCORD_TOKEN are present and the local bot is stopped.
+
+See [v2.9.7a migration and activation guide](docs/v2.9.7a_migration_cutover.md) for the exact process. The default local startup remains `python bot.py`; Railway uses `python railway_app.py`.
+
+---
+
 # v2.9.3a — Match Stop, Admin Exhibitions & Single-Play Animation
 
 - Administrator **Stop Game** button (live scoreboards and Match dashboard), plus `/game_stop`, with a confirmation step, recoverable cancel/rollback and no changes to committed games.
