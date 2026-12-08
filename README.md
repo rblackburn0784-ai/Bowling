@@ -1,3 +1,11 @@
+# v2.9.8b — Cutover Readiness
+
+The [Connection Status page](https://gutter-saints-bowling-production.up.railway.app/club/connection) displays safe, non-personal progress towards shared Discord and website gameplay. A new private synthetic migration rehearsal (`python -m services.cutover_readiness drill`) tests export/verification/import without touching player data.
+
+Railway is still in website-preview mode. **Do not enable the Discord gateway until the latest local database has been securely migrated and verified.** Setup and acceptance details: [v2.9.8b cutover readiness](docs/v2.9.8b_cutover_readiness.md).
+
+---
+
 # v2.9.8 — Connected Bowling Club
 
 The [Railway website](https://gutter-saints-bowling-production.up.railway.app/) now includes an accessible mobile-friendly club dashboard at `/club`, public `/club/competitions` standings, read-only `/club/live` competitive match summaries, and private `/club/me` careers after verified Discord OAuth2 `identify` sign-in.

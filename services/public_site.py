@@ -17,7 +17,7 @@ from config import DB_PATH, ROOT
 from services.bowler_sprites import installed_sprites, sprite_label
 from services.railway_migration import migration_verified
 
-VERSION = '2.9.8a'
+VERSION = '2.9.8b'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
