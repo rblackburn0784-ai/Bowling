@@ -128,9 +128,12 @@ class MigrationRoundTrip(unittest.TestCase):
             self._export()
 
     def test_database_snapshot_integrity_detects_bad_sqlite(self):
-        self.source.write_bytes(b'not sqlite')
+        # Use a distinct corrupt file: our source database uses WAL recovery,
+        # so replacing its main file alone may legitimately read saved WAL pages.
+        bad = self.root / 'corrupt.db'
+        bad.write_bytes(b'not sqlite')
         with self.assertRaises(migrate.MigrationError):
-            migrate.snapshot_counts(self.source)
+            migrate.snapshot_counts(bad)
 
     def test_export_detects_wal_transactions_without_raw_file_copy(self):
         self._export()
