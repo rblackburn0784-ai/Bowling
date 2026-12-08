@@ -1,6 +1,8 @@
 """Connected Bowling Club: mobile pages, Discord OAuth and read-only APIs."""
 import html
 import os
+import sqlite3
+from pathlib import Path
 from urllib.parse import quote
 from aiohttp import web
 from services import web_club
@@ -8,7 +10,7 @@ from services import web_oauth
 from services.cutover_readiness import public_status
 
 SCHEME = 'https'
-REFRESH_SECONDS = 25
+REFRESH_SECONDS = 12
 
 
 def _h(value):
@@ -32,7 +34,7 @@ def _shell(title, content, session=None, refresh=False, login_available=False):
 <meta name="theme-color" content="#08101f">
 <meta name="description" content="Gutter Saints Bowling — your connected club.">
 <title>""" + _h(title) + """ · Gutter Saints</title>""" + (
-    '<meta http-equiv="refresh" content="25">' if refresh else ''
+    '<script defer src="/club/spectator.js"></script>' if refresh else ''
 ) + """<style>
 :root{color-scheme:dark;--bg:#080f1e;--panel:#12243a;--panel2:#172e45;--line:#31506a;
 --ink:#f6f7f4;--muted:#b6c7d8;--cyan:#60e2f5;--amber:#ffd081}
@@ -79,7 +81,7 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 .section{margin-top:36px}
 .list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
 font-size:.91rem;color:#dbe9f5}
-.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
 table{font-variant-numeric:tabular-nums}
@@ -97,7 +99,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8c · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8d · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -227,20 +229,55 @@ def _competitions_page(data):
     return ''.join(fragments)
 
 
+def _scorecard(match):
+    cards = match.get('scorecards', [])
+    if not cards:
+        return ''
+    rows = []
+    for card in cards:
+        cells = []
+        for frame in card['frames']:
+            total = '—' if frame['cumulative'] is None else _h(frame['cumulative'])
+            cells.append('<td>' + _h(frame['rolls']) + '<small>' + total + '</small></td>')
+        cells.extend(['<td>—</td>'] * (10 - len(cells)))
+        rows.append('<tr><td>' + _h(card['name']) + '</td>' + ''.join(cells) +
+                    '<td>' + _h(card['confirmed_score']) + '</td></tr>')
+    return ('<div class="scorecards"><table><thead><tr><th>Bowler</th>' +
+            ''.join('<th>' + str(i) + '</th>' for i in range(1, 11)) +
+            '<th>Confirmed</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>')
+
+
+def _recent_results(data):
+    if not data:
+        return ''
+    return '<section class="section"><h2>Recent competition results</h2>' + _table(
+        ('Competition','Home','Score','Away','Played (UTC)'),
+        [(r['competition'],r['home'],str(r['home_score'])+' – '+str(r['away_score']),
+          r['away'],r['played_at'] or '—') for r in data]) + '</section>'
+
+
+def _spectator(content):
+    return ('<div class="spectator-bar"><span id="spectator-status" role="status" aria-live="polite">'
+            'Automatic updates every 12 seconds</span><button class="pill" id="spectator-toggle" '
+            'type="button" aria-pressed="false">Pause updates</button></div>'
+            '<noscript><p>Automatic updates need JavaScript. Reload this page for the latest saved view.</p></noscript>'
+            '<div id="spectator-content">' + content + '</div>')
+
+
 def _live_page(data):
     if data is None:
         return '<div class="kicker">Live Alley</div><h1>ON THE LANES</h1>' + _not_imported()
     intro = ('<div class="kicker">Live Alley</div><h1>LIVE BOWLING</h1>'
              '<p class="lead">Recently updated competitive match records (within the last two hours). '
-             'Games may be paused between bowls. This view refreshes every 25 seconds '
-             'and cannot throw, replay or change a ball.</p>')
+             'Games may be paused between bowls. This view refreshes every 12 seconds '
+             'and cannot throw, replay or change a ball. Confirmed scores exclude unresolved strike and spare bonuses.</p>')
     if not data:
         return intro + '<div class="state">No competitive matches are currently in progress.</div>'
-    return intro + '<div class="grid">' + ''.join(
+    return intro + '<div>' + ''.join(
         '<article class="card"><span class="tag">Frame ' + _h(m['frame']) +
         '</span><h3>' + _h(' vs '.join(m['bowlers'])) + '</h3><p>Oil pattern: ' +
         _h(m['lane']) + '</p><p class="muted">Last saved: ' +
-        _h(m.get('updated_at','—')) + ' UTC</p></article>' for m in data) + '</div>'
+        _h(m.get('updated_at','—')) + ' UTC</p>' + _scorecard(m) + '</article>' for m in data) + '</div>'
 
 
 def _connection_page(info):
@@ -316,18 +353,38 @@ def register_club_routes(app, ready_fn):
     async def connection_api(request):
         return web.json_response(public_status(request.app['discord_bot']))
 
+    def spectator_view(kind):
+        ready = ready_fn()
+        if kind == 'live':
+            data = web_club.live_competitive_matches() if ready else None
+            recent = web_club.recent_competitive_results() if ready else None
+            return ready, _live_page(data) + _recent_results(recent)
+        data = web_club.competition_dashboard() if ready else None
+        return ready, _competitions_page(data)
+
+    async def spectator_fragment(request):
+        kind = 'live' if request.path == '/club/live/fragment' else 'competitions'
+        try:
+            ready, content = spectator_view(kind)
+        except sqlite3.Error:
+            raise web.HTTPServiceUnavailable(text='Saved view temporarily unavailable') from None
+        return web.json_response({'available': ready, 'html': content})
+
+    async def spectator_script(_request):
+        return web.FileResponse(Path(__file__).with_name('spectator.js'),
+                                headers={'Content-Type': 'application/javascript'})
+
     async def competitions(request):
         session = web_oauth.session_from_request(request)
-        data = web_club.competition_dashboard() if ready_fn() else None
-        return web.Response(text=_shell('Competitions',
-            _competitions_page(data), session,
-            login_available=_login_available(ready_fn())), content_type='text/html')
+        ready, content = spectator_view('competitions')
+        return web.Response(text=_shell('Competitions', _spectator(content), session,
+            refresh=True, login_available=_login_available(ready)), content_type='text/html')
 
     async def live(request):
         session = web_oauth.session_from_request(request)
-        data = web_club.live_competitive_matches() if ready_fn() else None
-        return web.Response(text=_shell('Live Alley', _live_page(data), session,
-                                        refresh=bool(data), login_available=_login_available(ready_fn())), content_type='text/html')
+        ready, content = spectator_view('live')
+        return web.Response(text=_shell('Live Alley', _spectator(content), session,
+            refresh=True, login_available=_login_available(ready)), content_type='text/html')
 
     async def my_bowler(request):
         session = web_oauth.session_from_request(request)
@@ -414,6 +471,9 @@ def register_club_routes(app, ready_fn):
     app.router.add_get('/club/me', my_bowler)
     app.router.add_get('/club/competitions', competitions)
     app.router.add_get('/club/live', live)
+    app.router.add_get('/club/live/fragment', spectator_fragment)
+    app.router.add_get('/club/competitions/fragment', spectator_fragment)
+    app.router.add_get('/club/spectator.js', spectator_script)
     app.router.add_get('/auth/discord/start', begin_login)
     app.router.add_get('/auth/discord/callback', callback)
     app.router.add_post('/auth/logout', logout)

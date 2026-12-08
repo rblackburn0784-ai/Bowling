@@ -11,6 +11,7 @@ from contextlib import closing
 from urllib.parse import quote
 from config import DB_PATH
 from services.railway_migration import migration_verified
+from services.spectator_scoring import frame_card
 
 SNOWFLAKE = re.compile(r'[0-9]{15,22}\Z')
 
@@ -151,12 +152,13 @@ def live_competitive_matches():
                     continue
                 if not (payload.get('competition_id') or payload.get('tournament_id')):
                     continue
-                if payload.get('friendly_challenge') or payload.get('practice_no_rewards'):
+                if payload.get('friendly_challenge') or payload.get('practice_no_rewards') or payload.get('persisted'):
                     continue
                 players = payload.get('players', [])
                 if not isinstance(players, list) or not 1 <= len(players) <= 8:
                     continue
                 names = []
+                scorecards = []
                 for player in players:
                     if not isinstance(player, dict) or not isinstance(player.get('bowler'), dict):
                         raise ValueError('Invalid snapshot')
@@ -164,14 +166,18 @@ def live_competitive_matches():
                     if not isinstance(name, str):
                         raise ValueError('Invalid bowler')
                     names.append(name[:60])
+                    card = frame_card(player.get('frames', []))
+                    if card is not None:
+                        scorecards.append({'name': name[:60], **card})
                 current_index = payload.get('turn', 0)
                 if not isinstance(current_index, int) or not 0 <= current_index < len(players):
                     current_index = 0
-                frame_no = players[current_index].get('frame', 0)
-                if not isinstance(frame_no, int) or frame_no < 0:
-                    frame_no = 0
+                frame_no = players[current_index].get('frame', 1)
+                if type(frame_no) is not int or frame_no < 1:
+                    frame_no = 1
                 results.append({'bowlers': names,
-                                'frame': min(frame_no + 1, 10),
+                                'frame': min(frame_no, 10),
+                                'scorecards': scorecards,
                                 'lane': str(payload.get('lane', 'house'))[:24],
                                 'updated_at': str(row['updated_at'])[:19]})
             except (ValueError, TypeError, KeyError):
@@ -179,3 +185,25 @@ def live_competitive_matches():
             if len(results) >= 8:
                 break
     return results
+
+
+def recent_competitive_results():
+    """Published completed fixture results only; no friendly or private history."""
+    db = _db()
+    if db is None:
+        return None
+    with closing(db):
+        rows = db.execute("""
+            SELECT c.name AS competition, f.home_score, f.away_score, f.played_at,
+              CASE WHEN c.entrant_type='bowler' THEN hb.name ELSE ht.name END AS home,
+              CASE WHEN c.entrant_type='bowler' THEN ab.name ELSE at.name END AS away
+            FROM fixtures f JOIN competitions c ON c.id=f.competition_id
+            LEFT JOIN bowlers hb ON hb.id=f.home_id
+            LEFT JOIN bowlers ab ON ab.id=f.away_id
+            LEFT JOIN teams ht ON ht.id=f.home_id
+            LEFT JOIN teams at ON at.id=f.away_id
+            WHERE c.state IN ('active','completed') AND f.status='completed'
+              AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL
+            ORDER BY f.played_at DESC, f.id DESC LIMIT 10
+        """).fetchall()
+        return [dict(r) for r in rows if r['home'] and r['away']]

@@ -188,7 +188,7 @@ class ClubDataQueries(unittest.TestCase):
     def test_competitive_live_only_excludes_private_challenges_and_secrets(self):
         rows=web_club.live_competitive_matches()
         self.assertEqual(len(rows),1)
-        self.assertEqual(rows[0]['frame'],7)
+        self.assertEqual(rows[0]['frame'],6)
         self.assertEqual(rows[0]['bowlers'],['Saint'])
         self.assertNotIn('NEVER_REVEAL',json.dumps(rows))
         self.assertNotIn('owner_id',json.dumps(rows))
