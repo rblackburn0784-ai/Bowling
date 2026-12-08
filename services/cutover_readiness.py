@@ -1,4 +1,4 @@
-"""Gutter Saints v2.9.8b — migration cutover readiness and private dry-run.
+"""Gutter Saints v2.9.8c — migration cutover readiness and private dry-run.
 
 Public states contain only safe booleans and human guidance; never paths, names,
 secrets, member IDs, migration manifests, or database rows. The offline drill
@@ -13,12 +13,13 @@ from pathlib import Path
 
 from config import DB_PATH
 from services import web_oauth
+from services.production_cutover import approved
 from services.railway_migration import (
     CORE_TABLES, export_private, import_private, migration_verified,
     receipt_path, snapshot_counts, verify_private, MigrationError,
 )
 
-VERSION = '2.9.8b'
+VERSION = '2.9.8c'
 
 
 def _connected(bot):
@@ -82,7 +83,8 @@ def operator_status(bot=None, *, db_path=None):
         'oauth_configured': web_oauth.settings() is not None,
         'player_count': player_count if imported else None,
         'gateway_connected': _connected(bot),
-        'technical_gates_ready': imported and ready_flag and worker_requested and token_present,
+        'cutover_approved': approved(path),
+        'technical_gates_ready': imported and ready_flag and worker_requested and token_present and approved(path),
         'manual_checks_required': [
             'Confirm source database is the latest authoritative snapshot',
             'Confirm the original local Discord bot has been stopped',
