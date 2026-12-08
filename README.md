@@ -1,3 +1,13 @@
+# v2.9.8 — Connected Bowling Club
+
+The [Railway website](https://gutter-saints-bowling-production.up.railway.app/) now includes an accessible mobile-friendly club dashboard at `/club`, public `/club/competitions` standings, read-only `/club/live` competitive match summaries, and private `/club/me` careers after verified Discord OAuth2 `identify` sign-in.
+
+The website is still read-only: **all bowling deliveries, career progression and account ownership remain controlled by Discord**. Until migration from the latest local SQLite database and OAuth configuration, the site clearly shows preview states. Do not set `BOWLING_DATA_READY=1` or `RAILWAY_RUN_BOT=1` without the migration receipt and original Discord token.
+
+Setup and security notes: [docs/v2.9.8_connected_club.md](docs/v2.9.8_connected_club.md). Migration instructions: [docs/v2.9.7a_migration_cutover.md](docs/v2.9.7a_migration_cutover.md).
+
+---
+
 # Gutter Saints Bowling
 
 ## v2.9.7a — Railway Database Migration & Discord Cutover
