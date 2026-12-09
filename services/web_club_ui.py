@@ -1,12 +1,15 @@
 """Connected Bowling Club: mobile pages, Discord OAuth and read-only APIs."""
 import html
+import asyncio
+import hmac
+from urllib.parse import urlsplit
 import os
 import sqlite3
 from pathlib import Path
 from urllib.parse import quote
 from aiohttp import web
 from services import web_club
-from services import web_oauth
+from services import web_oauth, web_account
 from services.cutover_readiness import public_status
 from services.web_broadcast_ui import render as broadcast_panel
 from services.bowler_sprites import has_sequence
@@ -21,13 +24,14 @@ def _h(value):
 
 def _shell(title, content, session=None, refresh=False, login_available=False):
     user = '<a class="navlink" href="/club/me">My Bowler</a>' if session else ''
+    user += '<a class="navlink" href="/club/play"' + (' aria-current="page"' if title=='Player Hub' else '') + '>Player Hub</a>'
     auth = ('<a class="pill" href="/auth/discord/start">Sign in with Discord</a>'
             if login_available else '<span class="tag" role="status">Club preview</span>')
     if session:
         auth = '<span class="user">' + _h(session.display_name) + '</span>'
     active = {'Connected Club':'/club','Competitions':'/club/competitions',
               'Live Alley':'/club/live','My Bowler':'/club/me',
-              'Connection Status':'/club/connection'}.get(title)
+              'Connection Status':'/club/connection','Player Hub':'/club/play'}.get(title)
     def nav(label,path):
         marker = ' aria-current="page"' if active == path else ''
         return '<a class="navlink" href="' + path + '"' + marker + '>' + label + '</a>'
@@ -101,7 +105,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8g · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9 · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -135,7 +139,7 @@ def _club_page(ready, oauth_ready, connected):
             'without triggering any extra deliveries.</p><a href="/club/live">See live matches</a></div>'
             '</div><div class="actions">' + login +
             '<a class="pill" href="/#bowlers">Explore 20 Bowlers</a>'
-            '<a class="pill" href="/club/connection">Connection Status</a></div>'
+            '<a class="pill" href="/club/connection">Connection Status</a><a class="pill" href="/club/play">Player Hub</a></div>'
             '<p class="lead">' + _h(note) + '</p>')
 
 
@@ -258,13 +262,26 @@ def _recent_results(data):
           r['away'],r['played_at'] or '—') for r in data]) + '</section>'
 
 
-def _spectator(content, live=False):
+def _spectator(content, live=False, autoplay=True):
     return ('<div class="spectator-bar"><span id="spectator-status" role="status" aria-live="polite">'
             'Automatic updates every 12 seconds</span><button class="pill" id="spectator-toggle" '
             'type="button" aria-pressed="false">Pause updates</button></div>'
-            + ('<label class="auto-replay"><input id="auto-replay" type="checkbox" checked> Auto replay latest delivery</label>' if live else '') +
+            + ('<label class="auto-replay"><input id="auto-replay" type="checkbox"' + (' checked' if autoplay else '') + '> Auto replay latest delivery</label>' if live else '') +
             '<noscript><p>Automatic updates need JavaScript. Reload this page for the latest saved view.</p></noscript>'
             '<div id="spectator-content">' + content + '</div>')
+
+
+def _preference_form(pref,session):
+    selected = pref['replay_mode']
+    return ('<section class="card section"><h2>Broadcast preferences</h2>'
+            '<form method="post" action="/club/play/settings"><input type="hidden" name="csrf" value="'+
+            _h(session.csrf)+'"><input type="hidden" name="revision" value="'+_h(pref['revision'])+'">'
+            '<label for="replay-mode">Latest-delivery replay</label> '
+            '<select id="replay-mode" name="replay_mode"><option value="automatic"'+
+            (' selected' if selected=='automatic' else '')+'>Automatic</option><option value="manual"'+
+            (' selected' if selected=='manual' else '')+'>Manual</option></select> '
+            '<button type="submit" class="pill">Save preference</button></form>'
+            '<p>Applies when you open Live Alley while signed in. Does not affect other players or game results.</p></section>')
 
 
 def _roster(roster):
@@ -425,8 +442,88 @@ def register_club_routes(app, ready_fn):
     async def live(request):
         session = web_oauth.session_from_request(request)
         ready, content = spectator_view('live')
-        return web.Response(text=_shell('Live Alley', _spectator(content, live=True), session,
+        autoplay = True
+        if session and ready and web_account.enabled():
+            try:
+                pref = await asyncio.to_thread(web_account.preferences,session.discord_id)
+                autoplay = pref['replay_mode']=='automatic'
+            except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
+                pass
+        return web.Response(text=_shell('Live Alley', _spectator(content, live=True, autoplay=autoplay), session,
             refresh=True, login_available=_login_available(ready)), content_type='text/html')
+
+    async def player_hub(request):
+        session = web_oauth.session_from_request(request)
+        ready = ready_fn()
+        content = '<div class="kicker">Interactive Club</div><h1>PLAYER HUB</h1>'
+        if not session:
+            content += ('<div class="state">Sign in with Discord to connect to your shared player account.</div>'+
+                        ('<a class="button" href="/auth/discord/start">Sign in with Discord</a>' if _login_available(ready) else ''))
+        elif not ready:
+            content += _not_imported()
+        else:
+            profile = web_club.personal_dashboard(session.discord_id)
+            bowler = (profile or {}).get('bowler')
+            content += ('<p class="lead">Signed in as '+_h(session.display_name)+
+                        ' · '+(_h(bowler['name']) if bowler else 'No linked bowler yet')+'</p>')
+            content += ('<div class="grid"><div class="card"><h3>My Bowler</h3><p>Shared career and statistics.</p>'
+                        '<a href="/club/me">Open career</a></div><div class="card"><h3>Live Alley</h3>'
+                        '<p>Watch saved competition deliveries.</p><a href="/club/live">Watch matches</a></div>'
+                        '<div class="card"><h3>Play on the web</h3><p>Coming in a later release. '
+                        'Create a bowler and play in Discord for now.</p></div></div>')
+            if web_account.enabled():
+                try:
+                    pref = await asyncio.to_thread(web_account.preferences,session.discord_id)
+                    content += _preference_form(pref,session)
+                except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
+                    content += '<div class="state">Account settings temporarily unavailable.</div>'
+            else:
+                content += '<div class="state">Interactive account settings are not enabled yet.</div>'
+        return web.Response(text=_shell('Player Hub',content,session,
+                            login_available=_login_available(ready)),content_type='text/html')
+
+    async def account_settings(request):
+        session = web_oauth.require_session(request)
+        if not ready_fn() or not web_account.enabled():
+            raise web.HTTPServiceUnavailable(text='Interactive account settings are not enabled')
+        try:
+            pref = await asyncio.to_thread(web_account.preferences,session.discord_id)
+        except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
+            raise web.HTTPServiceUnavailable(text='Account settings temporarily unavailable') from None
+        return web.json_response({'preferences':pref,'csrf':session.csrf,'gameplay_enabled':False})
+
+    async def save_account_settings(request):
+        session = web_oauth.require_session(request)
+        if not ready_fn() or not web_account.enabled():
+            raise web.HTTPServiceUnavailable(text='Interactive account settings are not enabled')
+        origin = request.headers.get('Origin')
+        config = web_oauth.settings()
+        if origin:
+            expected = urlsplit(config['redirect']) if config else None
+            if expected is None or origin != expected.scheme+'://'+expected.netloc:
+                raise web.HTTPForbidden(text='Invalid request origin')
+        if request.content_length is None or request.content_length > 2048:
+            raise web.HTTPRequestEntityTooLarge(max_size=2048,actual_size=request.content_length or 0)
+        if request.content_type != 'application/x-www-form-urlencoded':
+            raise web.HTTPUnsupportedMediaType()
+        data = await request.post()
+        if set(data) != {'csrf','replay_mode','revision'} or any(len(data.getall(k))!=1 for k in data):
+            raise web.HTTPBadRequest(text='Invalid settings fields')
+        csrf = data.get('csrf')
+        if not isinstance(csrf,str) or not hmac.compare_digest(session.csrf.encode(),csrf.encode()):
+            raise web.HTTPForbidden(text='Invalid account request')
+        revision = data.get('revision','')
+        if not isinstance(revision,str) or not revision.isascii() or not revision.isdecimal() or len(revision)>10:
+            raise web.HTTPBadRequest(text='Invalid revision')
+        try:
+            await asyncio.to_thread(web_account.save_preferences,session.discord_id,data.get('replay_mode'),int(revision))
+        except web_account.AccountConflict:
+            raise web.HTTPConflict(text='Settings changed. Reload Player Hub and try again.') from None
+        except ValueError:
+            raise web.HTTPBadRequest(text='Invalid account preferences') from None
+        except (sqlite3.Error,web_account.AccountUnavailable):
+            raise web.HTTPServiceUnavailable(text='Account settings temporarily unavailable') from None
+        raise web.HTTPSeeOther('/club/play')
 
     async def my_bowler(request):
         session = web_oauth.session_from_request(request)
@@ -511,6 +608,9 @@ def register_club_routes(app, ready_fn):
     app.router.add_get('/club/connection', connection_status)
     app.router.add_get('/api/v1/public/connection', connection_api)
     app.router.add_get('/club/me', my_bowler)
+    app.router.add_get('/club/play', player_hub)
+    app.router.add_get('/api/v1/me/settings', account_settings)
+    app.router.add_post('/club/play/settings', save_account_settings)
     app.router.add_get('/club/competitions', competitions)
     app.router.add_get('/club/live', live)
     app.router.add_get('/club/live/fragment', spectator_fragment)
