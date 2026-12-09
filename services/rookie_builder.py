@@ -44,6 +44,10 @@ def validate(owner, name, hand, sprite, stats):
 
 def _insert(con,bowler):
     con.execute('BEGIN IMMEDIATE')
+    if web_account.is_local_owner(bowler.owner_id):
+        row=web_account.local_account_row(con,bowler.owner_id)
+        if not row or not row['password_hash']:
+            raise RookieConflict('Sign in again before creating your bowler.')
     if con.execute('SELECT 1 FROM bowlers WHERE owner_id=? LIMIT 1',(bowler.owner_id,)).fetchone():
         raise RookieConflict('You already have a linked bowler.')
     if con.execute('SELECT 1 FROM bowlers WHERE name=? COLLATE NOCASE',(bowler.name,)).fetchone():

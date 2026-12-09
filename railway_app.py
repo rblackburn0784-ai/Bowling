@@ -43,7 +43,13 @@ async def run():
                 if not migration_ready() or not approved(DB_PATH):
                     raise RuntimeError('Production cutover approval no longer valid')
                 async with bot:
-                    await bot.start(os.environ['DISCORD_TOKEN'])
+                    from services.scheduled_backups import backup_loop
+                    backup_task=asyncio.create_task(backup_loop(bot))
+                    try:
+                        await bot.start(os.environ['DISCORD_TOKEN'])
+                    finally:
+                        backup_task.cancel()
+                        await asyncio.gather(backup_task,return_exceptions=True)
         else:
             log.warning(
                 'Discord worker disabled: RAILWAY_RUN_BOT=%s; token_configured=%s; migrated_db_ready=%s; cutover_approved=%s. '
