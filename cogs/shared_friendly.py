@@ -96,7 +96,7 @@ async def perform(i,match,operation):
 
 class InviteModal(discord.ui.Modal,title='Invite a bowler'):
     opponent=discord.ui.TextInput(label='Opponent bowler name',max_length=32)
-    lane=discord.ui.TextInput(label='Lane: house/fresh/oily/dry/transition/sport/heavy',default='house',max_length=12)
+    lane=discord.ui.TextInput(label='Lane pattern (e.g. house, sport, dry)',default='house',max_length=12)
     def __init__(self,owner):
         super().__init__()
         self.owner=owner
