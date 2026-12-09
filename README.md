@@ -1,3 +1,9 @@
+# v2.9.9c — Interactive Career Dashboard
+
+Owner-scoped read-only analytics, rank progress, recent score graph, trophies, milestones, honours and career timeline. [Release notes](docs/v2.9.9c_career_dashboard.md).
+
+---
+
 # v2.9.9b — Character Selection & Equipment Locker
 
 Shared character and ball selection, installed artwork and owner-scoped transactional updates. [Release notes](docs/v2.9.9b_equipment_locker.md).
