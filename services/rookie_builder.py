@@ -22,7 +22,7 @@ def enabled():
 
 
 def validate(owner, name, hand, sprite, stats):
-    if type(owner) is not int or not 0 < owner <= 2**63-1:
+    if type(owner) is not int or not (0 < owner <= 2**63-1 or web_account.is_local_owner(owner)):
         raise ValueError('A linked account is required.')
     if not isinstance(name,str):
         raise ValueError('Enter a bowler name.')

@@ -1,3 +1,9 @@
+# v2.9.9h — Standalone Accounts & Security Foundations
+
+Invitation-only player accounts without email or Discord, secure password reset and shared owner-scoped game access. [Release notes](docs/v2.9.9h_standalone_accounts.md).
+
+---
+
 # v2.9.9g — League & Tournament Management
 
 Private competition centre with consent-based team rosters, controlled web registration, fixtures and standings. [Release notes](docs/v2.9.9g_competition_centre.md).

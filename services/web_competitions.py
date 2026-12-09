@@ -14,7 +14,7 @@ def enabled():
     return web_account.enabled() and os.getenv('BOWLING_WEB_COMPETITIONS','0')=='1'
 
 def admin(owner):
-    return str(owner) in {x.strip() for x in os.getenv('BOWLING_WEB_COMPETITION_ADMINS','').split(',') if x.strip()}
+    return owner>0 and str(owner) in {x.strip() for x in os.getenv('BOWLING_WEB_COMPETITION_ADMINS','').split(',') if x.strip()}
 
 def _id(value):
     if not isinstance(value,str) or not re.fullmatch(r'[1-9][0-9]{0,17}',value):
@@ -133,8 +133,8 @@ def action(identity,op,fields,database=None):
                 _captain(c,owner,team)
                 if _locked(c,team):
                     raise CompetitionConflict('Roster is protected while the team is registered or competing.')
-                other=c.execute('SELECT id,owner_id FROM bowlers WHERE name=? COLLATE NOCASE',(_name(fields['name']),)).fetchone()
-                if not other or other['owner_id']<=0 or not _free(c,other['id']):
+                other=c.execute('SELECT id,owner_id FROM bowlers WHERE name=? COLLATE NOCASE AND (owner_id>0 OR EXISTS (SELECT 1 FROM standalone_accounts a WHERE a.id=-owner_id-1000000000000000))',(_name(fields['name']),)).fetchone()
+                if not other or other['owner_id']==0 or not _free(c,other['id']):
                     raise CompetitionConflict('Choose an available linked bowler.')
                 if c.execute('SELECT count(*) FROM team_members WHERE team_id=?',(team,)).fetchone()[0]>=5:
                     raise CompetitionConflict('Team roster is full.')

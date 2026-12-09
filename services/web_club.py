@@ -31,7 +31,10 @@ def _db():
 
 def personal_dashboard(discord_user_id):
     """Use only the ID from Discord's OAuth verification, never a URL argument."""
-    if not isinstance(discord_user_id, str) or not SNOWFLAKE.fullmatch(discord_user_id):
+    from services.web_account import owner_number
+    try:
+        owner=owner_number(discord_user_id)
+    except ValueError:
         return None
     db = _db()
     if db is None:
@@ -40,7 +43,7 @@ def personal_dashboard(discord_user_id):
         bowler = db.execute(
             'SELECT id,name,rank,handedness,accuracy,style,flair,consistency,spin,nerves,sprite_key '
             'FROM bowlers WHERE owner_id=? ORDER BY id LIMIT 1',
-            (int(discord_user_id),)
+            (owner,)
         ).fetchone()
         if bowler is None:
             return {'bowler': None, 'statistics': None, 'progress': None,
