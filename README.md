@@ -1,3 +1,9 @@
+# v2.9.9e — Online Friendly Challenges
+
+Private two-player invitations, persistent unranked matches and server-authoritative turns. [Release notes](docs/v2.9.9e_web_friendly.md).
+
+---
+
 # v2.9.9d — Web-Based Practice Bowling
 
 Private persistent ten-frame practice uses the existing server bowling engine, isolated from ranked progression. [Release notes](docs/v2.9.9d_web_practice.md).

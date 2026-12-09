@@ -4,6 +4,9 @@ from config import DB_PATH
 
 SCHEMA = '''
 PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS web_friendly_matches(match_id TEXT PRIMARY KEY,revision TEXT NOT NULL,host_owner INTEGER NOT NULL,guest_owner INTEGER NOT NULL,host_bowler INTEGER NOT NULL,guest_bowler INTEGER NOT NULL,host_name TEXT NOT NULL,guest_name TEXT NOT NULL,lane TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','active','complete','declined','cancelled','abandoned','expired')),state_json TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK(host_owner<>guest_owner));
+CREATE INDEX IF NOT EXISTS web_friendly_host ON web_friendly_matches(host_owner,status,updated_at);
+CREATE INDEX IF NOT EXISTS web_friendly_guest ON web_friendly_matches(guest_owner,status,updated_at);
 CREATE TABLE IF NOT EXISTS web_practice_sessions(owner_id INTEGER PRIMARY KEY,revision TEXT NOT NULL,state_json TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS web_account_preferences(owner_id INTEGER PRIMARY KEY,replay_mode TEXT NOT NULL CHECK(replay_mode IN ('automatic','manual')),revision INTEGER NOT NULL CHECK(revision>=0));
 CREATE TABLE IF NOT EXISTS bowlers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL COLLATE NOCASE UNIQUE,owner_id INTEGER NOT NULL,handedness TEXT NOT NULL DEFAULT 'R',rank INTEGER NOT NULL,accuracy INTEGER NOT NULL,style INTEGER NOT NULL,flair INTEGER NOT NULL,consistency INTEGER NOT NULL,spin INTEGER NOT NULL,nerves INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
