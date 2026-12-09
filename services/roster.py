@@ -1,11 +1,12 @@
+from contextlib import nullcontext
 from models.bowler import Bowler
 from storage.database import connect
 from services.bowler_sprites import installed_sprites
 
-def create_bowler(b: Bowler):
+def create_bowler(b: Bowler, *, con=None):
     if b.sprite_key is not None and b.sprite_key not in installed_sprites():
         raise ValueError('Selected bowler artwork is unavailable')
-    with connect() as con:
+    with (nullcontext(con) if con is not None else connect()) as con:
         cur=con.execute("INSERT INTO bowlers(name,owner_id,handedness,rank,accuracy,style,flair,consistency,spin,nerves,sprite_key) VALUES(?,?,?,?,?,?,?,?,?,?,?)",(b.name,b.owner_id,b.handedness,1,b.accuracy,b.style,b.flair,b.consistency,b.spin,b.nerves,b.sprite_key))
         con.execute("INSERT OR IGNORE INTO bowler_stats(bowler_id) VALUES(?)",(cur.lastrowid,)); con.execute("INSERT INTO bowler_origins(bowler_id,accuracy,consistency,spin,nerves,style,flair) VALUES(?,?,?,?,?,?,?)",(cur.lastrowid,b.accuracy,b.consistency,b.spin,b.nerves,b.style,b.flair)); return cur.lastrowid
 

@@ -1,3 +1,9 @@
+# v2.9.9a — Web-Based Bowler Creation
+
+Authenticated rookie builder with shared Discord creation rules and atomic linked-owner registration. [Release notes](docs/v2.9.9a_rookie_builder.md).
+
+---
+
 # v2.9.9 — Interactive Bowling Club Foundations
 
 Authenticated Player Hub and opt-in, account-scoped persistent broadcast preferences. Website gameplay remains disabled. See [release notes](docs/v2.9.9_interactive_foundations.md).
