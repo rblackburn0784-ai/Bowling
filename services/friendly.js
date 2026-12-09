@@ -38,11 +38,21 @@
       if(!response.ok)throw Error('Unavailable');
       const data=await response.json();
       if(typeof data.html!=='string')throw Error('Invalid response');
-      if(document.hidden||locked()||region.contains(document.activeElement))return;
+      if(document.hidden||locked())return;
+      const focus=document.activeElement;
+      const focusedMatch=focus?.closest('.friendly-match');
+      const focusKey=focusedMatch?.dataset.matchKey;
+      const focusClass=focus?.matches('.broadcast-replay')?'broadcast-replay':focus?.matches('.broadcast-fullscreen')?'broadcast-fullscreen':null;
+      const focusAction=focus?.closest('.friendly-action')?.querySelector('[name=action]')?.value;
+      if(region.contains(focus)&&!focusClass&&!focusAction)return;
       if(last!==data.html){
         const parsed=new DOMParser().parseFromString(data.html,'text/html');
         region.replaceChildren(...Array.from(parsed.body.childNodes));
-        last=data.html;remember(true);
+        last=data.html;
+        const replacement=matches().find(m=>m.dataset.matchKey===focusKey);
+        if(focusClass)replacement?.querySelector('.'+focusClass)?.focus({preventScroll:true});
+        else if(focusAction)Array.from(replacement?.querySelectorAll('.friendly-action')||[]).find(f=>f.querySelector('[name=action]')?.value===focusAction)?.querySelector('button')?.focus({preventScroll:true});
+        remember(true);
       }
       status.textContent='Updated '+new Date().toLocaleTimeString();
     }catch(_){status.textContent='Connection interrupted — showing last saved match. Refresh if needed.';}
