@@ -13,6 +13,7 @@ from config import DB_PATH
 from services.railway_migration import migration_verified
 from services.spectator_scoring import frame_card
 from services.web_broadcast import project
+from services.broadcast_studio import presentation, finals
 
 SNOWFLAKE = re.compile(r'[0-9]{15,22}\Z')
 
@@ -176,7 +177,7 @@ def live_competitive_matches():
                 frame_no = players[current_index].get('frame', 1)
                 if type(frame_no) is not int or frame_no < 1:
                     frame_no = 1
-                results.append({'bowlers': names,
+                results.append({**presentation(payload), 'bowlers': names,
                                 'frame': min(frame_no, 10),
                                 'scorecards': scorecards,
                                 'broadcast': project(payload, players[current_index]),
@@ -209,3 +210,11 @@ def recent_competitive_results():
             ORDER BY f.played_at DESC, f.id DESC LIMIT 10
         """).fetchall()
         return [dict(r) for r in rows if r['home'] and r['away']]
+
+
+def recent_broadcast_finals():
+    db = _db()
+    if db is None:
+        return None
+    with closing(db):
+        return finals(db)

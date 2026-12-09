@@ -9,6 +9,54 @@
     location.pathname === '/club/competitions' ? '/club/competitions/fragment' : null;
   if (!endpoint) return;
   let paused = false, busy = false, timer, failures = 0;
+  const auto = document.getElementById('auto-replay');
+  const seen = new Map();
+  const matches = root => Array.from(root.querySelectorAll('.studio-match[data-match-key]'));
+  function remember(root, play=false) {
+    let candidate = null;
+    const focused = document.fullscreenElement || region.querySelector('.broadcast-expanded');
+    for (const match of matches(root)) {
+      const key = match.dataset.matchKey;
+      const n = Number(match.dataset.deliveryNo);
+      if (!key || !Number.isInteger(n)) continue;
+      const last = seen.get(key) || 0;
+      if (play && n > last && (!focused || match===focused) && !candidate)
+        candidate = match.querySelector('.broadcast-replay');
+      seen.set(key,Math.max(n,last));
+    }
+    while(seen.size>128) seen.delete(seen.keys().next().value);
+    if (candidate && auto && auto.checked && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      candidate.click();
+  }
+  remember(region);
+  function applyFragment(parsed) {
+    const expanded = document.fullscreenElement || region.querySelector('.broadcast-expanded');
+    if (expanded && expanded.classList.contains('studio-match')) {
+      const replacement = matches(parsed.body).find(m=>m.dataset.matchKey && m.dataset.matchKey===expanded.dataset.matchKey);
+      if (!replacement) {
+        const old = expanded.querySelector('.studio-ended');
+        if (!old) {
+          const notice = document.createElement('p');
+          notice.className='studio-ended'; notice.textContent='This match is no longer listed as live. Exit fullscreen to return to the alley.';
+          expanded.prepend(notice);
+        }
+        return false;
+      }
+      const focus = expanded.contains(document.activeElement) ? document.activeElement : null;
+      const focusClass = focus && ['broadcast-fullscreen','broadcast-replay'].find(c=>focus.classList.contains(c));
+      expanded.replaceChildren(...Array.from(replacement.childNodes));
+      expanded.dataset.deliveryNo = replacement.dataset.deliveryNo;
+      expanded.classList.toggle('studio-final',replacement.classList.contains('studio-final'));
+      const full = expanded.querySelector('.broadcast-fullscreen');
+      if(full){full.textContent='Exit fullscreen';full.setAttribute('aria-pressed','true');}
+      if(focusClass)expanded.querySelector('.'+focusClass)?.focus({preventScroll:true});
+      remember(expanded.parentElement,true);
+      return false;
+    }
+    region.replaceChildren(...Array.from(parsed.body.childNodes));
+    remember(region,true);
+    return true;
+  }
   const schedule = () => {
     clearTimeout(timer);
     if (!paused && !document.hidden) timer = setTimeout(update, failures ? Math.min(60000, 12000 * 2 ** failures) : 12000);
@@ -25,10 +73,9 @@
       if (typeof data.html !== 'string') throw new Error('Invalid response');
       if (paused || document.hidden) return;
       // Fragment HTML is escaped server-side. It has no user session or executable content.
-      if (region.dataset.last !== data.html && !region.contains(document.activeElement) && !region.querySelector('[data-replaying], .broadcast-expanded') && !document.fullscreenElement) {
+      if (region.dataset.last !== data.html && !region.querySelector('[data-replaying]') && (!region.contains(document.activeElement) || document.fullscreenElement || region.querySelector('.broadcast-expanded'))) {
         const parsed = new DOMParser().parseFromString(data.html, 'text/html');
-        region.replaceChildren(...Array.from(parsed.body.childNodes));
-        region.dataset.last = data.html;
+        if (applyFragment(parsed)) region.dataset.last = data.html;
       }
       failures = 0;
       status.textContent = data.available ? 'Updated ' + new Date().toLocaleTimeString() : 'Preview — player records not connected';
@@ -60,7 +107,7 @@
 document.addEventListener('click', async (event) => {
   const full = event.target.closest('.broadcast-fullscreen');
   if (full) {
-    const panel = full.closest('.broadcast');
+    const panel = full.closest('.studio-match') || full.closest('.broadcast');
     if (!panel) return;
     if (document.fullscreenElement === panel) { await document.exitFullscreen(); return; }
     if (panel.classList.contains('broadcast-expanded')) {
@@ -88,7 +135,9 @@ document.addEventListener('click', async (event) => {
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   let motion = null;
   try { motion = JSON.parse(panel.dataset.motion || 'null'); } catch (_) {}
+  const highlight = name => panel.querySelectorAll('.broadcast-camera').forEach(cam=>cam.classList.toggle('director-focus',cam.classList.contains(name)));
   const reset = () => {
+    highlight('none');
     pins.forEach(pin => {
       pin.classList.remove('pin-impact');
       pin.classList.toggle('pin-hidden', pin.dataset.after !== '1');
@@ -99,6 +148,7 @@ document.addEventListener('click', async (event) => {
   };
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    highlight('hero');
     pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.before !== '1'));
     if (validKey) {
       const poses = Array.from({length:5},(_,i)=>'/art/broadcast/sprite/'+key+'/'+(i+1)+'.png');
@@ -115,6 +165,7 @@ document.addEventListener('click', async (event) => {
         await animation.finished; ball.hidden=true; animation.cancel();
       } else { ball.hidden=true; }
     }
+    highlight('overhead');
     const falling = pins.filter(pin=>pin.dataset.before==='1' && pin.dataset.after==='0');
     const order = motion ? motion.order : [...new Set(falling.map(pin=>Number(pin.dataset.pin)))].sort((a,b)=>a-b);
     for (const n of order) {
@@ -123,6 +174,7 @@ document.addEventListener('click', async (event) => {
     }
     await delay(320);
     pins.forEach(pin=>pin.classList.toggle('pin-hidden',pin.dataset.after!=='1'));
+    highlight('pit');
     if (banner) banner.hidden=false;
     if (validKey && panel.dataset.cheer==='1') bowler.src='/art/broadcast/sprite/'+key+'/cheer.png';
     await delay(1100);
@@ -132,7 +184,7 @@ document.addEventListener('click', async (event) => {
 });
 document.addEventListener('fullscreenchange',()=>{
   document.querySelectorAll('.broadcast-fullscreen').forEach(button=>{
-    const active=document.fullscreenElement===button.closest('.broadcast');
+    const active=document.fullscreenElement===(button.closest('.studio-match') || button.closest('.broadcast'));
     button.textContent=active?'Exit fullscreen':'Fullscreen';
     button.setAttribute('aria-pressed',String(active));
   });

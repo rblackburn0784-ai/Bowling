@@ -1,3 +1,9 @@
+# v2.9.8g — Broadcast Studio 2.0
+
+Public match introductions, roster cards, opt-out automatic replay of newly observed deliveries, fullscreen live scorecard updates, recent committed finals and perfect-game/high-game banners. [Release notes](docs/v2.9.8g_broadcast_studio.md).
+
+---
+
 # v2.9.8f — Cinematic Broadcast & Animation Engine
 
 Saved delivery replays now use bounded ball trajectories, existing equipment sprites, synchronised impact order, celebration poses and fullscreen controls. Older deliveries retain their original replay fallback. See [release notes](docs/v2.9.8f_cinematic_broadcast.md).
