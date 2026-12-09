@@ -1,3 +1,9 @@
+# v2.9.9d — Web-Based Practice Bowling
+
+Private persistent ten-frame practice uses the existing server bowling engine, isolated from ranked progression. [Release notes](docs/v2.9.9d_web_practice.md).
+
+---
+
 # v2.9.9c — Interactive Career Dashboard
 
 Owner-scoped read-only analytics, rank progress, recent score graph, trophies, milestones, honours and career timeline. [Release notes](docs/v2.9.9c_career_dashboard.md).
