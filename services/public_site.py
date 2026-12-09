@@ -16,8 +16,9 @@ from aiohttp import web
 from config import DB_PATH, ROOT
 from services.bowler_sprites import installed_sprites, sprite_label, has_sequence
 from services.railway_migration import migration_verified
+from services.ball_sprites import BALL_VARIANTS
 
-VERSION = '2.9.8e1'
+VERSION = '2.9.8f'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
@@ -185,6 +186,7 @@ def create_public_app(discord_bot=None):
         paths = {'lane':'lane/gutter_saints_empty.png','overhead':'cameras/overhead_empty.png',
                  'pit':'cameras/pit_empty.png','standing':'pins/vertical/standing.png'}
         paths.update({'overhead-'+str(n):'pins/overhead/pin_'+str(n)+'.png' for n in range(1,11)})
+        paths.update({'ball-'+name[:-4]:'balls/'+name for variants in BALL_VARIANTS.values() for name in variants})
         name = paths.get(key)
         if name is None or not (ART_DIR / name).is_file():
             raise web.HTTPNotFound()

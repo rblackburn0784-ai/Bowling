@@ -1,5 +1,8 @@
 """HTML for a saved-delivery broadcast, using the established camera anchors."""
 import html
+import json
+from pathlib import Path
+from config import ROOT
 from services.web_broadcast import PIN_SET
 from services.bowler_sprites import has_sequence
 
@@ -39,15 +42,22 @@ def render(data):
     key = key if key and has_sequence(key) else None
     sprite = ('<img class="broadcast-bowler" data-sprite="'+h(key)+'" src="/art/broadcast/sprite/'+
               h(key)+'/1.png" alt="">' if key else '')
-    hero = panel('hero', HERO, standing, before) + sprite + '</div>'
+    motion = last.get('motion') if last else None
+    ball = ('<img class="cinematic-ball" alt="" hidden src="/art/broadcast/ball-'+
+            h(motion['ball'][:-4])+'.png">' if motion else '')
+    hero = panel('hero', HERO, standing, before) + sprite + ball + '</div>'
     overhead = panel('overhead', OVERHEAD, standing, before) + '</div>'
     pit = panel('pit', PIT, standing, before) + '</div>'
     title = ('Frame '+str(last['frame'])+' · Ball '+str(last['ball'])+' · '+last['celebration']
              if last else 'Current saved rack')
     replay = ('<button type="button" class="pill broadcast-replay">Replay saved delivery</button>'
               if last else '')
-    return ('<section class="broadcast" aria-label="Saved match broadcast"><div class="broadcast-header">'
-            '<strong>'+h(data['bowler'])+' — '+h(title)+'</strong>'+replay+'</div>'
+    meta = (' data-motion="'+h(json.dumps(motion,separators=(',',':')))+'"' if motion else '')
+    cheer = bool(key and (ROOT/'assets'/'sprites'/key/'cheer.png').is_file() and last and last['celebration'] in ('Strike','Spare','Turkey','Split conversion'))
+    return ('<section class="broadcast" aria-label="Saved match broadcast"'+meta+
+            (' data-cheer="1"' if cheer else '')+'><div class="broadcast-header">'
+            '<strong>'+h(data['bowler'])+' — '+h(title)+'</strong>'+replay+'<button type="button" class="pill broadcast-fullscreen" aria-pressed="false">Fullscreen</button></div>'
+            '<div class="cinematic-banner" role="status" hidden>'+h(last['celebration'] if last else '')+'</div>'
             '<div class="broadcast-grid">'+hero+'<div class="broadcast-right">'+overhead+pit+'</div></div>'
             '<p class="muted">Pins standing: '+h(', '.join(map(str,standing)) or 'None')+
             ' · Saved '+('delivery' if last else 'rack')+'; replay is a visual reconstruction, not a new bowl.</p></section>')

@@ -1,3 +1,9 @@
+# v2.9.8f — Cinematic Broadcast & Animation Engine
+
+Saved delivery replays now use bounded ball trajectories, existing equipment sprites, synchronised impact order, celebration poses and fullscreen controls. Older deliveries retain their original replay fallback. See [release notes](docs/v2.9.8f_cinematic_broadcast.md).
+
+---
+
 # v2.9.8e1 — Fresh Club Bootstrap
 
 Optional explicit fresh database initialization in a new empty persistent directory. Existing files are never overwritten. The hosted Discord worker still requires separate confirmation that the old bot has stopped. See [fresh start guide](docs/v2.9.8e1_fresh_start.md).
