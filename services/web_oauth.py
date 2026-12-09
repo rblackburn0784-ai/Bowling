@@ -33,6 +33,7 @@ class UserSession:
     display_name: str
     csrf: str
     expires_at: float
+    local_epoch: int | None = None
 
 
 class OAuthUnavailable(RuntimeError):
@@ -55,6 +56,14 @@ def settings():
             or parts.query or parts.fragment or parts.path != '/auth/discord/callback'):
         return None
     return {'client_id': client_id, 'client_secret': client_secret, 'redirect': redirect}
+
+
+def public_origin():
+    config=settings()
+    if config:
+        parts=urlsplit(config['redirect'])
+        return parts.scheme+'://'+parts.netloc
+    return 'https://gutter-saints-bowling-production.up.railway.app'
 
 
 class OAuthManager:
@@ -108,6 +117,18 @@ class OAuthManager:
                               self.now() + SESSION_TTL)
         self.sessions[key] = session
         return key, session
+
+    def new_local_session(self, owner, player_id, epoch):
+        from services.web_account import is_local_owner
+        if not is_local_owner(owner) or type(epoch) is not int or epoch<1:
+            raise OAuthFailure('Invalid player identity')
+        self._gc()
+        if len(self.sessions)>=MAX_SESSIONS:
+            raise OAuthUnavailable('Login capacity is currently reached')
+        key=secrets.token_urlsafe(32)
+        session=UserSession(str(owner),player_id,secrets.token_urlsafe(24),self.now()+SESSION_TTL,epoch)
+        self.sessions[key]=session
+        return key,session
 
     def identify_session(self, cookie):
         if not isinstance(cookie, str) or len(cookie) > 200:
@@ -163,7 +184,12 @@ async def exchange_and_identify(config, code):
 
 def session_from_request(request):
     manager = request.app['club_oauth']
-    return manager.identify_session(request.cookies.get(COOKIE_NAME))
+    session=manager.identify_session(request.cookies.get(COOKIE_NAME))
+    if session and session.local_epoch is not None:
+        from services import standalone_accounts
+        if not standalone_accounts.session_valid(session.discord_id,session.local_epoch):
+            return None
+    return session
 
 
 def remove_cookie(response):
@@ -174,5 +200,5 @@ def remove_cookie(response):
 def require_session(request):
     session = session_from_request(request)
     if session is None:
-        raise web.HTTPUnauthorized(text='Sign in with Discord to view your bowler.')
+        raise web.HTTPUnauthorized(text='Sign in to view your bowler.')
     return session

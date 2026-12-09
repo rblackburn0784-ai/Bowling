@@ -4,6 +4,8 @@ from config import DB_PATH
 
 SCHEMA = '''
 PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS standalone_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT,player_id TEXT NOT NULL COLLATE NOCASE UNIQUE,password_hash TEXT,epoch INTEGER NOT NULL DEFAULT 1,failures INTEGER NOT NULL DEFAULT 0,locked_until INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS standalone_links(account_id INTEGER PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,expires_at INTEGER NOT NULL,FOREIGN KEY(account_id) REFERENCES standalone_accounts(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS web_team_invites(token TEXT PRIMARY KEY,team_id INTEGER NOT NULL,bowler_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(team_id,bowler_id),FOREIGN KEY(team_id) REFERENCES teams(id) ON DELETE CASCADE,FOREIGN KEY(bowler_id) REFERENCES bowlers(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS web_competition_registration(competition_id INTEGER PRIMARY KEY,FOREIGN KEY(competition_id) REFERENCES competitions(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS web_friendly_matches(match_id TEXT PRIMARY KEY,revision TEXT NOT NULL,host_owner INTEGER NOT NULL,guest_owner INTEGER NOT NULL,host_bowler INTEGER NOT NULL,guest_bowler INTEGER NOT NULL,host_name TEXT NOT NULL,guest_name TEXT NOT NULL,lane TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','active','complete','declined','cancelled','abandoned','expired')),state_json TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK(host_owner<>guest_owner));

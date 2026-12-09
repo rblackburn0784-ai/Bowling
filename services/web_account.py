@@ -28,7 +28,18 @@ def enabled():
     return os.getenv('BOWLING_WEB_INTERACTIVE','0') == '1'
 
 
+LOCAL_OWNER_BASE = 10**15
+
+
+def is_local_owner(number):
+    return type(number) is int and -10**18 < number < -LOCAL_OWNER_BASE
+
+
 def owner_number(identity):
+    if isinstance(identity,str) and re.fullmatch(r'-[1-9][0-9]{15,17}',identity):
+        number=int(identity)
+        if is_local_owner(number):
+            return number
     if not isinstance(identity,str) or not OWNER.fullmatch(identity):
         raise ValueError('Invalid verified identity')
     number = int(identity)

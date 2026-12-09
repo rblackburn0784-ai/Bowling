@@ -89,7 +89,7 @@ class PublicSiteTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ,{'BOWLING_DATA_READY':'0'}):
             health=await self.client.get('/healthz')
             self.assertEqual(health.status,200)
-            self.assertEqual((await health.json())['version'],'2.9.9g')
+            self.assertEqual((await health.json())['version'],'2.9.9h')
             ready=await self.client.get('/readyz')
             self.assertEqual(ready.status,503)
             overview=await self.client.get('/api/v1/public/overview')
