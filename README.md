@@ -1,3 +1,9 @@
+# v2.9.9f — Unified Discord & Website Gameplay
+
+One persistent private friendly match across Discord and website, shared revision checks, owner-bound Discord lobby, optional invitation DMs. [Release notes](docs/v2.9.9f_shared_friendly.md).
+
+---
+
 # v2.9.9e — Online Friendly Challenges
 
 Private two-player invitations, persistent unranked matches and server-authoritative turns. [Release notes](docs/v2.9.9e_web_friendly.md).
