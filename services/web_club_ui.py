@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote
 from aiohttp import web
 from services import web_club
-from services import web_oauth, web_account, rookie_builder
+from services import web_oauth, web_account, rookie_builder, web_locker
 from services.bowler_sprites import installed_sprites, sprite_label
 from config import DEFAULT_STAT_BUDGET, CREATION_MIN_STAT, CREATION_MAX_STAT
 from services.cutover_readiness import public_status
@@ -33,7 +33,7 @@ def _shell(title, content, session=None, refresh=False, login_available=False):
         auth = '<span class="user">' + _h(session.display_name) + '</span>'
     active = {'Connected Club':'/club','Competitions':'/club/competitions',
               'Live Alley':'/club/live','My Bowler':'/club/me',
-              'Connection Status':'/club/connection','Player Hub':'/club/play','Create Bowler':'/club/play/create'}.get(title)
+              'Connection Status':'/club/connection','Player Hub':'/club/play','Create Bowler':'/club/play/create','Equipment Locker':'/club/play/locker'}.get(title)
     def nav(label,path):
         marker = ' aria-current="page"' if active == path else ''
         return '<a class="navlink" href="' + path + '"' + marker + '>' + label + '</a>'
@@ -89,7 +89,7 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 .section{margin-top:36px}
 .list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
 font-size:.91rem;color:#dbe9f5}
-.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.rookie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}.rookie-sprite{display:grid;gap:4px;text-align:center;padding:7px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rookie-sprite:has(input:checked){border:2px solid var(--cyan);background:#17394c}.rookie-sprite img{width:100%;height:110px;object-fit:contain}.rookie-sprite input{justify-self:center}.rookie-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}#rookie-builder input:not([type=radio]),#rookie-builder select{display:block;width:100%;max-width:360px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}#rookie-builder label{display:block;margin:7px 0}#rookie-builder .rookie-sprite{display:grid}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.locker-ball meter{width:100%;accent-color:var(--cyan)}.locker-ball img{height:90px;object-fit:contain}.rookie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}.rookie-sprite{display:grid;gap:4px;text-align:center;padding:7px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rookie-sprite:has(input:checked){border:2px solid var(--cyan);background:#17394c}.rookie-sprite img{width:100%;height:110px;object-fit:contain}.rookie-sprite input{justify-self:center}.rookie-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}#rookie-builder input:not([type=radio]),#rookie-builder select{display:block;width:100%;max-width:360px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}#rookie-builder label{display:block;margin:7px 0}#rookie-builder .rookie-sprite{display:grid}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
 table{font-variant-numeric:tabular-nums}
@@ -107,7 +107,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9a · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9b · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -271,6 +271,36 @@ def _spectator(content, live=False, autoplay=True):
             + ('<label class="auto-replay"><input id="auto-replay" type="checkbox"' + (' checked' if autoplay else '') + '> Auto replay latest delivery</label>' if live else '') +
             '<noscript><p>Automatic updates need JavaScript. Reload this page for the latest saved view.</p></noscript>'
             '<div id="spectator-content">' + content + '</div>')
+
+
+def _locker_page(session, state, writable):
+    if state is None:
+        return '<div class="state">Create your bowler before opening the locker.</div><a class="button" href="/club/play">Player Hub</a>'
+    catalog=web_locker.catalog(state['name'])
+    def form(kind,items):
+        return ('<form method="post" action="/club/play/locker"><input type="hidden" name="csrf" value="'+
+                _h(session.csrf)+'"><input type="hidden" name="kind" value="'+kind+
+                '"><input type="hidden" name="expected" value="'+_h(state[kind])+'">'+
+                '<div class="rookie-grid">'+items+'</div>'+
+                ('<p><button class="button" type="submit">Save '+('character' if kind=='sprite' else 'primary ball')+'</button></p>' if writable else '')+'</form>')
+    def radio(kind,key):
+        return ('<input type="radio" name="choice" required value="'+_h(key)+'"'+
+                (' checked' if state[kind]==key else '')+(' disabled' if not writable else '')+'>')
+    sprites=''.join('<label class="rookie-sprite">'+radio('sprite',s['key'])+
+                    '<img loading="lazy" alt="" src="/art/sprites/'+_h(s['key'])+'/1.png"><span>'+
+                    _h(s['label'])+'</span>'+('<strong>Equipped</strong>' if s['key']==state['sprite'] else '')+'</label>'
+                    for s in catalog['sprites'])
+    balls=''.join('<label class="rookie-sprite locker-ball">'+radio('ball',b['key'])+
+                  '<img loading="lazy" alt="" src="/art/broadcast/ball-'+_h(b['image'][:-4])+'.png"><strong>'+
+                  _h(b['name'])+'</strong>'+('<span>Equipped</span>' if b['key']==state['ball'] else '')+
+                  ''.join('<span>'+_h(k.title())+' '+str(round(b[k]*100))+'%</span><meter min="0" max="1" value="'+
+                          _h(b[k])+'">'+_h(b[k])+'</meter>' for k in ('hook','length','control'))+'</label>'
+                  for b in catalog['balls'])
+    return ('<p class="lead">'+_h(state['name'])+' · Shared Discord and website equipment</p>'+
+            ('' if writable else '<div class="state">Locker editing is not enabled. You can still browse your equipment.</div>')+
+            '<section class="card section"><h2>Character wardrobe</h2>'+form('sprite',sprites)+'</section>'+
+            '<section class="card section"><h2>Primary bowling ball</h2>'+form('ball',balls)+
+            '<p>Automatic spare ball: <strong>Plastic</strong>. Engine equipment ratings are relative game values. Equipment changes do not alter a saved delivery or guarantee changes to an already-started match.</p></section>')
 
 
 def _rookie_form(session, values=None, error=''):
@@ -502,6 +532,8 @@ def register_club_routes(app, ready_fn):
                         '<p>Watch saved competition deliveries.</p><a href="/club/live">Watch matches</a></div>'
                         '<div class="card"><h3>Play on the web</h3><p>Coming in a later release. '
                         'Create a bowler and play in Discord for now.</p></div></div>')
+            if bowler:
+                content += '<p><a class="button" href="/club/play/locker">Equipment Locker</a></p>'
             if not bowler and rookie_builder.enabled():
                 content += '<p><a class="button" href="/club/play/create">Create your bowler</a></p>'
             if web_account.enabled():
@@ -514,6 +546,49 @@ def register_club_routes(app, ready_fn):
                 content += '<div class="state">Interactive account settings are not enabled yet.</div>'
         return web.Response(text=_shell('Player Hub',content,session,
                             login_available=_login_available(ready)),content_type='text/html')
+
+    async def locker_page(request):
+        session=web_oauth.session_from_request(request)
+        if not session:
+            raise web.HTTPSeeOther('/club/play')
+        if not ready_fn():
+            raise web.HTTPServiceUnavailable(text='Player records unavailable')
+        try:
+            state=await asyncio.to_thread(web_locker.state,session.discord_id)
+        except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
+            raise web.HTTPServiceUnavailable(text='Locker temporarily unavailable') from None
+        content='<div class="kicker">Equipment Locker</div><h1>YOUR LOCKER</h1>'+_locker_page(session,state,web_locker.enabled())
+        return web.Response(text=_shell('Equipment Locker',content,session,login_available=True),content_type='text/html')
+
+    async def locker_submit(request):
+        session=web_oauth.require_session(request)
+        if not ready_fn() or not web_locker.enabled():
+            raise web.HTTPServiceUnavailable(text='Website locker editing is not enabled')
+        origin=request.headers.get('Origin')
+        config=web_oauth.settings()
+        if origin:
+            expected=urlsplit(config['redirect']) if config else None
+            if expected is None or origin!=expected.scheme+'://'+expected.netloc:
+                raise web.HTTPForbidden(text='Invalid request origin')
+        if request.content_length is None or request.content_length>2048:
+            raise web.HTTPRequestEntityTooLarge(max_size=2048,actual_size=request.content_length or 0)
+        if request.content_type!='application/x-www-form-urlencoded':
+            raise web.HTTPUnsupportedMediaType()
+        data=await request.post()
+        if set(data)!={'csrf','kind','choice','expected'} or any(len(data.getall(k))!=1 for k in data):
+            raise web.HTTPBadRequest(text='Invalid equipment fields')
+        csrf=data['csrf']
+        if not isinstance(csrf,str) or not hmac.compare_digest(session.csrf.encode(),csrf.encode()):
+            raise web.HTTPForbidden(text='Invalid account request')
+        try:
+            await asyncio.to_thread(web_locker.save,session.discord_id,data['kind'],data['choice'],data['expected'])
+        except web_locker.LockerConflict as exc:
+            raise web.HTTPConflict(text=str(exc)) from None
+        except ValueError:
+            raise web.HTTPBadRequest(text='Invalid equipment selection') from None
+        except (sqlite3.Error,web_account.AccountUnavailable):
+            raise web.HTTPServiceUnavailable(text='Locker temporarily unavailable') from None
+        raise web.HTTPSeeOther('/club/play/locker')
 
     async def create_bowler_page(request):
         session = web_oauth.session_from_request(request)
@@ -702,6 +777,8 @@ def register_club_routes(app, ready_fn):
     app.router.add_get('/api/v1/public/connection', connection_api)
     app.router.add_get('/club/me', my_bowler)
     app.router.add_get('/club/play', player_hub)
+    app.router.add_get('/club/play/locker', locker_page)
+    app.router.add_post('/club/play/locker', locker_submit)
     app.router.add_get('/club/play/create', create_bowler_page)
     app.router.add_post('/club/play/create', create_bowler_submit)
     app.router.add_get('/club/rookie.js', rookie_script)

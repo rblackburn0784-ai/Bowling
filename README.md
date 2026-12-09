@@ -1,3 +1,9 @@
+# v2.9.9b — Character Selection & Equipment Locker
+
+Shared character and ball selection, installed artwork and owner-scoped transactional updates. [Release notes](docs/v2.9.9b_equipment_locker.md).
+
+---
+
 # v2.9.9a — Web-Based Bowler Creation
 
 Authenticated rookie builder with shared Discord creation rules and atomic linked-owner registration. [Release notes](docs/v2.9.9a_rookie_builder.md).

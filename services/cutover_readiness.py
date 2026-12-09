@@ -1,4 +1,4 @@
-"""Gutter Saints v2.9.9a — migration cutover readiness and private dry-run.
+"""Gutter Saints v2.9.9b — migration cutover readiness and private dry-run.
 
 Public states contain only safe booleans and human guidance; never paths, names,
 secrets, member IDs, migration manifests, or database rows. The offline drill
@@ -19,7 +19,7 @@ from services.railway_migration import (
     receipt_path, snapshot_counts, verify_private, MigrationError,
 )
 
-VERSION = '2.9.9a'
+VERSION = '2.9.9b'
 
 
 def _connected(bot):

@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from storage.database import connect
 from services.equipment import BALLS
 from services.lane_physics import PATTERNS
@@ -9,9 +10,9 @@ def bowler_loadout(bowler_id):
         r=c.execute("SELECT primary_ball,avatar_url FROM bowler_presentation WHERE bowler_id=?",(bowler_id,)).fetchone()
     return dict(r) if r else {"primary_ball":"hybrid","avatar_url":None}
 
-def set_bowler_ball(bowler_id,key):
+def set_bowler_ball(bowler_id,key,*,con=None):
     if key not in BALLS:return False
-    with connect() as c:
+    with (nullcontext(con) if con is not None else connect()) as c:
         c.execute("INSERT INTO bowler_presentation(bowler_id,primary_ball) VALUES(?,?) ON CONFLICT(bowler_id) DO UPDATE SET primary_ball=excluded.primary_ball",(bowler_id,key))
     return True
 
