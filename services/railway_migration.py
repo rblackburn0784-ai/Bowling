@@ -21,6 +21,7 @@ from config import DB_PATH
 
 FORMAT = 'gutter-saints-migration-v1'
 RECEIPT_NAME = 'migration_receipt.json'
+FRESH_FORMAT = 'gutter-saints-fresh-v1'
 CORE_TABLES = ('bowlers', 'games', 'deliveries', 'bowler_stats', 'tournaments')
 COUNT_TABLES = CORE_TABLES + (
     'teams', 'game_results', 'match_snapshots', 'active_sessions',
@@ -109,13 +110,13 @@ def _backup(source, target):
     snapshot_counts(target)
 
 
-def export_private(source, output_directory):
+def export_private(source, output_directory, *, allow_empty=False):
     """Create a standalone transfer directory; source remains untouched."""
     source, folder = Path(source), Path(output_directory)
     if folder.exists():
         raise MigrationError('Export directory already exists; select a new path')
     original = snapshot_counts(source)
-    if original.get('bowlers', 0) < 1:
+    if original.get('bowlers', 0) < 1 and not allow_empty:
         raise MigrationError('No existing bowlers found; refusing an empty-player export')
     folder.mkdir(parents=True, mode=0o700)
     db = folder / 'gutter_saints.db'
@@ -170,9 +171,34 @@ def receipt_path(database_path):
     return Path(database_path).parent / RECEIPT_NAME
 
 
+def fresh_verified(database_path=DB_PATH):
+    """Verify the durable identity of an explicitly initialized empty club."""
+    db = Path(database_path)
+    receipt = receipt_path(db)
+    try:
+        if not receipt.is_file() or receipt.is_symlink():
+            return False
+        info = json.loads(receipt.read_text(encoding='utf-8'))
+        if (not isinstance(info, dict) or info.get('format') != FRESH_FORMAT
+                or info.get('database') != db.name
+                or not isinstance(info.get('identity'), str)
+                or not re.fullmatch(r'[0-9a-f]{32}', info['identity'])
+                or not isinstance(info.get('counts'), dict)
+                or not all(info['counts'].get(t) == 0 for t in CORE_TABLES)):
+            return False
+        snapshot_counts(db)
+        with closing(_read_database(db)) as conn:
+            rows = conn.execute('SELECT id FROM club_database_identity LIMIT 2').fetchall()
+        return rows == [(info['identity'],)]
+    except (OSError, ValueError, TypeError, sqlite3.Error):
+        return False
+
+
 def migration_verified(database_path=DB_PATH):
     """Guard Railway startup; receipt survives subsequent legitimate writes."""
     db = Path(database_path)
+    if fresh_verified(db):
+        return True
     receipt = receipt_path(db)
     if not receipt.is_file() or receipt.is_symlink():
         return False
