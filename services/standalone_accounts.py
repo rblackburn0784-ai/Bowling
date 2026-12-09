@@ -76,7 +76,7 @@ def _derive(raw,salt):
     if not KDF.acquire(blocking=False):
         raise AuthBusy('Sign-in capacity reached. Try again shortly.')
     try:
-        return hashlib.scrypt(raw,salt=salt,n=2**15,r=8,p=1,dklen=32,maxmem=64*1024*1024)
+        return hashlib.scrypt(raw,salt=salt,n=2**15,r=8,p=3,dklen=32,maxmem=64*1024*1024)
     finally:
         KDF.release()
 

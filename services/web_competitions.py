@@ -133,7 +133,7 @@ def action(identity,op,fields,database=None):
                 _captain(c,owner,team)
                 if _locked(c,team):
                     raise CompetitionConflict('Roster is protected while the team is registered or competing.')
-                other=c.execute('SELECT id,owner_id FROM bowlers WHERE name=? COLLATE NOCASE',(_name(fields['name']),)).fetchone()
+                other=c.execute('SELECT id,owner_id FROM bowlers WHERE name=? COLLATE NOCASE AND (owner_id>0 OR EXISTS (SELECT 1 FROM standalone_accounts a WHERE a.id=-owner_id-1000000000000000))',(_name(fields['name']),)).fetchone()
                 if not other or other['owner_id']==0 or not _free(c,other['id']):
                     raise CompetitionConflict('Choose an available linked bowler.')
                 if c.execute('SELECT count(*) FROM team_members WHERE team_id=?',(team,)).fetchone()[0]>=5:

@@ -120,7 +120,7 @@ def invite(identity,opponent,lane,database=None):
             con.execute('BEGIN IMMEDIATE')
             _expire(con)
             host=_owned(con,owner)
-            other=con.execute('SELECT id,owner_id,name FROM bowlers WHERE name=? COLLATE NOCASE AND owner_id<>0',
+            other=con.execute('SELECT id,owner_id,name FROM bowlers WHERE name=? COLLATE NOCASE AND (owner_id>0 OR EXISTS (SELECT 1 FROM standalone_accounts a WHERE a.id=-owner_id-1000000000000000))',
                               (opponent.strip(),)).fetchone()
             if not host or not other or other['owner_id']==owner:
                 raise ChallengeConflict('Choose another linked bowler.')

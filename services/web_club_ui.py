@@ -1150,7 +1150,7 @@ def register_club_routes(app, ready_fn):
             return admin_form(request,session,str(exc))
         except (sqlite3.Error,web_account.AccountUnavailable):
             raise web.HTTPServiceUnavailable(text='Player accounts temporarily unavailable') from None
-        return admin_form(request,session,'Link issued.',web_oauth.public_origin()+'/auth/player/activate?token='+token)
+        return admin_form(request,session,'Link issued for player ID '+data['player'].lower()+'. Send that ID with the link.',web_oauth.public_origin()+'/auth/player/activate?token='+token)
 
     async def begin_login(request):
         config = web_oauth.settings()
