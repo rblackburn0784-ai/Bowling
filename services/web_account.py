@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 from contextlib import closing
+from contextvars import ContextVar
 from pathlib import Path
 from config import DB_PATH
 from services.railway_migration import migration_verified
@@ -48,6 +49,30 @@ def owner_number(identity):
     return number
 
 
+# A request's verified local epoch follows asyncio.to_thread into write transactions.
+local_write_identity=ContextVar('local_write_identity',default=None)
+
+def local_account_row(con,owner):
+    if is_local_owner(owner):
+        return con.execute("""SELECT a.id,a.epoch,a.password_hash FROM standalone_accounts a
+            LEFT JOIN standalone_discord_links l ON l.account_id=a.id
+            WHERE a.id=? AND l.account_id IS NULL""",(-owner-LOCAL_OWNER_BASE,)).fetchone()
+    return con.execute("""SELECT a.id,a.epoch,a.password_hash FROM standalone_accounts a
+        JOIN standalone_discord_links l ON l.account_id=a.id WHERE l.discord_owner=?""",(owner,)).fetchone()
+
+class GuardedConnection(sqlite3.Connection):
+    def execute(self,sql,parameters=()):
+        result=super().execute(sql,parameters)
+        if sql.strip().upper()=='BEGIN IMMEDIATE':
+            identity=local_write_identity.get()
+            if identity:
+                owner,epoch=identity
+                row=local_account_row(self,owner_number(owner))
+                if not row or not row['password_hash'] or row['epoch']!=epoch:
+                    self.rollback()
+                    raise AccountUnavailable('Your session changed. Sign in again.')
+        return result
+
 def connection(database=None, write=False):
     db = Path(database or DB_PATH)
     if os.getenv('BOWLING_DATA_READY','0') != '1' or not migration_verified(db):
@@ -55,7 +80,7 @@ def connection(database=None, write=False):
     if write and not enabled():
         raise AccountUnavailable('Interactive account settings are not enabled')
     con = sqlite3.connect(db.resolve().as_uri() + ('?mode=rw' if write else '?mode=ro'),
-                          uri=True,timeout=3)
+                          uri=True,timeout=3,factory=GuardedConnection)
     con.row_factory = sqlite3.Row
     con.execute('PRAGMA busy_timeout=3000')
     con.execute('PRAGMA foreign_keys=ON')

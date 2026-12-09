@@ -18,7 +18,7 @@ from services.bowler_sprites import installed_sprites, sprite_label, has_sequenc
 from services.railway_migration import migration_verified
 from services.ball_sprites import BALL_VARIANTS
 
-VERSION = '2.9.9h'
+VERSION = '2.9.9h1'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
@@ -127,11 +127,28 @@ footer{padding:35px 20px;border-top:1px solid #22364a;text-align:center;color:#8
 
 @web.middleware
 async def security_headers(request, handler):
+    from services import web_oauth,web_account,standalone_accounts
+    import asyncio
+    token=None
     try:
+        if request.path.startswith(('/club','/auth/','/api/')) and 'club_oauth' in request.app:
+            manager=request.app['club_oauth']
+            cookie=request.cookies.get(web_oauth.COOKIE_NAME)
+            session=manager.identify_session(cookie)
+            if session and session.local_epoch is not None:
+                valid=await asyncio.to_thread(standalone_accounts.session_valid,session.discord_id,session.local_epoch)
+                if not valid:
+                    manager.sessions.pop(cookie,None)
+                    session=None
+                elif request.path.startswith('/club/play'):
+                    token=web_account.local_write_identity.set((session.discord_id,session.local_epoch))
+            request['verified_club_session']=session
         response = await handler(request)
     except web.HTTPException as error:
         # Include security and cache headers even on 401/403/404 and OAuth redirects.
         response = error
+    finally:
+        if token is not None:web_account.local_write_identity.reset(token)
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['X-Frame-Options'] = 'DENY'

@@ -77,13 +77,13 @@ class OAuthManager:
         self.pending = {k: v for k, v in self.pending.items() if v[1] > stamp}
         self.sessions = {k: v for k, v in self.sessions.items() if v.expires_at > stamp}
 
-    def begin(self, config):
+    def begin(self, config, link_session=None):
         self._gc()
         if len(self.pending) >= MAX_SESSIONS:
             raise OAuthUnavailable('Login capacity is currently reached')
         state = secrets.token_urlsafe(32)
         verifier = secrets.token_urlsafe(32)
-        self.pending[state] = (verifier, self.now() + STATE_TTL)
+        self.pending[state] = (verifier, self.now() + STATE_TTL, link_session)
         url = DISCORD_AUTHORIZE + '?' + urlencode({
             'client_id': config['client_id'],
             'response_type': 'code',
@@ -98,15 +98,20 @@ class OAuthManager:
         self._gc()
         if (not isinstance(state, str) or len(state) > 200 or not isinstance(verifier, str)):
             raise OAuthFailure('Invalid OAuth state')
-        entry = self.pending.pop(state, None)
-        if entry is None or not hmac.compare_digest(entry[0], verifier):
+        entry = self.pending.get(state)
+        if entry is None or not hmac.compare_digest(entry[0].encode(), verifier.encode()):
             raise OAuthFailure('Expired or invalid OAuth state')
+        self.pending.pop(state,None)
+        return entry[2] if len(entry)>2 else None
 
     def new_session(self, identity):
         self._gc()
         user_id = identity.get('id') if isinstance(identity, dict) else None
-        if not isinstance(user_id, str) or not SNOWFLAKE.fullmatch(user_id):
-            raise OAuthFailure('Discord returned an invalid user identity')
+        from services.web_account import owner_number
+        try:
+            if owner_number(user_id)<=0 or str(owner_number(user_id))!=user_id:raise ValueError('Invalid Discord ID')
+        except ValueError:
+            raise OAuthFailure('Discord returned an invalid user identity') from None
         if len(self.sessions) >= MAX_SESSIONS:
             raise OAuthUnavailable('Login capacity is currently reached')
         nickname = identity.get('global_name') or identity.get('username') or 'Discord member'
@@ -120,7 +125,7 @@ class OAuthManager:
 
     def new_local_session(self, owner, player_id, epoch):
         from services.web_account import is_local_owner
-        if not is_local_owner(owner) or type(epoch) is not int or epoch<1:
+        if not (is_local_owner(owner) or type(owner) is int and 0<owner<=2**63-1) or type(epoch) is not int or epoch<1:
             raise OAuthFailure('Invalid player identity')
         self._gc()
         if len(self.sessions)>=MAX_SESSIONS:
@@ -143,7 +148,7 @@ class OAuthManager:
         session = self.identify_session(cookie)
         if not session or not isinstance(csrf, str):
             return False
-        if not hmac.compare_digest(session.csrf, csrf):
+        if not hmac.compare_digest(session.csrf.encode(), csrf.encode()):
             return False
         self.sessions.pop(cookie, None)
         return True
@@ -183,6 +188,8 @@ async def exchange_and_identify(config, code):
 
 
 def session_from_request(request):
+    if 'verified_club_session' in request:
+        return request['verified_club_session']
     manager = request.app['club_oauth']
     session=manager.identify_session(request.cookies.get(COOKIE_NAME))
     if session and session.local_epoch is not None:

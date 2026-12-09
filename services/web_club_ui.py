@@ -93,7 +93,7 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 .section{margin-top:36px}
 .list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
 font-size:.91rem;color:#dbe9f5}
-.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.account-form{display:grid;gap:14px;max-width:520px}.account-form label{display:grid;gap:6px}.account-form input,.account-form select,textarea[readonly]{width:100%;padding:10px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}.competition-detail{margin:12px 0}.competition-detail summary{cursor:pointer;padding:8px 0}.competition-action{margin:8px 0}.competition-action input:not([type=hidden]){padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.friendly-action{margin:8px 0}.friendly-action input:not([type=hidden]),.friendly-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-action{margin:12px 0}.practice-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-bowl{width:100%;font-size:1.15rem;padding:15px}.career-graph{display:flex;align-items:stretch;gap:5px;overflow-x:auto;padding:12px 0}.career-column{flex:1 0 30px;min-width:30px;display:grid;grid-template-rows:20px 130px 20px;text-align:center;font-size:.68rem}.career-track{background:#08101f;display:flex;align-items:end}.career-track div{background:var(--cyan);width:100%;border-radius:4px 4px 0 0}.career-column small{color:var(--muted)}progress,meter{accent-color:var(--cyan);width:100%}.locker-ball meter{width:100%;accent-color:var(--cyan)}.locker-ball img{height:90px;object-fit:contain}.rookie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}.rookie-sprite{display:grid;gap:4px;text-align:center;padding:7px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rookie-sprite:has(input:checked){border:2px solid var(--cyan);background:#17394c}.rookie-sprite img{width:100%;height:110px;object-fit:contain}.rookie-sprite input{justify-self:center}.rookie-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}#rookie-builder input:not([type=radio]),#rookie-builder select{display:block;width:100%;max-width:360px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}#rookie-builder label{display:block;margin:7px 0}#rookie-builder .rookie-sprite{display:grid}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.account-form{display:grid;gap:14px;max-width:520px} .account-form{min-width:0}.account-form input,.account-form select,.account-form textarea{min-width:0;max-width:100%}.account-form button{justify-self:start}@media(max-width:640px){nav{flex-wrap:wrap;justify-content:flex-start}nav .pill{white-space:normal}.account-form button{width:100%}.account-form input,.account-form select,textarea[readonly]{font-size:16px}.account-form{width:100%}}.account-form label{display:grid;gap:6px}.account-form input,.account-form select,textarea[readonly]{width:100%;padding:10px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}.competition-detail{margin:12px 0}.competition-detail summary{cursor:pointer;padding:8px 0}.competition-action{margin:8px 0}.competition-action input:not([type=hidden]){padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.friendly-action{margin:8px 0}.friendly-action input:not([type=hidden]),.friendly-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-action{margin:12px 0}.practice-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-bowl{width:100%;font-size:1.15rem;padding:15px}.career-graph{display:flex;align-items:stretch;gap:5px;overflow-x:auto;padding:12px 0}.career-column{flex:1 0 30px;min-width:30px;display:grid;grid-template-rows:20px 130px 20px;text-align:center;font-size:.68rem}.career-track{background:#08101f;display:flex;align-items:end}.career-track div{background:var(--cyan);width:100%;border-radius:4px 4px 0 0}.career-column small{color:var(--muted)}progress,meter{accent-color:var(--cyan);width:100%}.locker-ball meter{width:100%;accent-color:var(--cyan)}.locker-ball img{height:90px;object-fit:contain}.rookie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}.rookie-sprite{display:grid;gap:4px;text-align:center;padding:7px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rookie-sprite:has(input:checked){border:2px solid var(--cyan);background:#17394c}.rookie-sprite img{width:100%;height:110px;object-fit:contain}.rookie-sprite input{justify-self:center}.rookie-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}#rookie-builder input:not([type=radio]),#rookie-builder select{display:block;width:100%;max-width:360px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}#rookie-builder label{display:block;margin:7px 0}#rookie-builder .rookie-sprite{display:grid}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
 table{font-variant-numeric:tabular-nums}
@@ -111,7 +111,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9h · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9h1 · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -689,7 +689,7 @@ def register_club_routes(app, ready_fn):
             content += _not_imported()
         else:
             profile = web_club.personal_dashboard(session.discord_id)
-            if standalone_accounts.enabled() and standalone_accounts.admin(session.discord_id):
+            if standalone_accounts.enabled() and session.local_epoch is None and standalone_accounts.admin(session.discord_id):
                 content += '<p><a class="button" href="/auth/player/admin">Player account administration</a></p>'
             bowler = (profile or {}).get('bowler')
             content += ('<p class="lead">Signed in as '+_h(session.display_name)+
@@ -698,6 +698,8 @@ def register_club_routes(app, ready_fn):
                         '<a href="/club/me">Open career</a></div><div class="card"><h3>Live Alley</h3>'
                         '<p>Watch saved competition deliveries.</p><a href="/club/live">Watch matches</a></div>'
                         '<div class="card"><h3>Practice Alley</h3><p>Private, unranked ten-pin practice.</p><a href="/club/play/practice">Open practice</a></div><div class="card"><h3>Friendly Challenges</h3><p>Private two-player games.</p><a href="/club/play/friendly">Challenge a bowler</a></div><div class="card"><h3>Competition Centre</h3><p>Teams, fixtures and registration.</p><a href="/club/play/competitions">Open competitions</a></div></div>')
+            if standalone_accounts.enabled():
+                content += '<p><a class="pill" href="/auth/player/account">Account &amp; sign-in settings</a></p>'
             if bowler:
                 content += '<p><a class="button" href="/club/play/career">Career Dashboard</a> <a class="pill" href="/club/play/locker">Equipment Locker</a></p>'
             if not bowler and rookie_builder.enabled():
@@ -719,6 +721,7 @@ def register_club_routes(app, ready_fn):
         if not ready_fn():raise web.HTTPServiceUnavailable(text='Player records unavailable')
         try:
             data=await asyncio.to_thread(web_competitions.dashboard,session.discord_id)
+            if session.local_epoch is not None:data['admin']=False
         except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
             raise web.HTTPServiceUnavailable(text='Competition centre temporarily unavailable') from None
         content='<div class="kicker">Competition Centre</div><h1>LEAGUES &amp; TOURNAMENTS</h1>'+_competition_centre(data,session)
@@ -744,6 +747,8 @@ def register_club_routes(app, ready_fn):
         if not isinstance(csrf,str) or not hmac.compare_digest(session.csrf.encode(),csrf.encode()):
             raise web.HTTPForbidden(text='Invalid account request')
         try:
+            if data['action']=='registration' and session.local_epoch is not None:
+                raise web.HTTPForbidden(text='Administrator actions require Discord sign-in')
             await asyncio.to_thread(web_competitions.action,session.discord_id,data['action'],
                                     {k:v for k,v in data.items() if k not in ('csrf','action')})
         except web_competitions.CompetitionConflict as exc:
@@ -1068,10 +1073,10 @@ def register_club_routes(app, ready_fn):
     def account_response(title,body,request,status=200,session=None):
         return web.Response(text=_shell(title,body,session,login_available=_login_available(ready_fn())),content_type='text/html',status=status)
 
-    def auth_form(request,activate=False,notice='',status=200):
+    def auth_form(request,activate=False,notice='',status=200,token_override=''):
         import secrets
         csrf=secrets.token_urlsafe(24)
-        token=request.query.get('token','') if activate else ''
+        token=(token_override or request.query.get('token','')) if activate else ''
         if not standalone_accounts.TOKEN.fullmatch(token):token=''
         fields=('<label>Invitation or reset token <input name="token" required maxlength="43" value="'+_h(token)+'" autocomplete="off"></label>' if activate else
                 '<label>Player ID <input name="player" required maxlength="24" autocomplete="username"></label>')
@@ -1083,6 +1088,7 @@ def register_club_routes(app, ready_fn):
               '<button class="button" type="submit">'+('Activate account' if activate else 'Sign in')+'</button></form>'+
               '<p>No email required. Ask a club administrator for a private invitation or password reset link.</p>')
         response=account_response('Player account',body,request,status)
+        if activate:response.text=response.text.replace('</head>','<script defer src="/auth/player/activate.js"></script></head>',1)
         response.set_cookie(AUTH_COOKIE,csrf,secure=True,httponly=True,samesite='Strict',path='/',max_age=600)
         return response
 
@@ -1121,36 +1127,88 @@ def register_club_routes(app, ready_fn):
             response.del_cookie(AUTH_COOKIE,path='/',secure=True,httponly=True,samesite='Strict')
             return response
         except standalone_accounts.AuthFailure as exc:
-            return auth_form(request,activate,str(exc),400 if activate else 401)
+            return auth_form(request,activate,str(exc),400 if activate else 401,data.get('token','') if activate else '')
         except (standalone_accounts.AuthBusy,web_oauth.OAuthUnavailable):
-            return auth_form(request,activate,'Sign-in capacity reached. Try again shortly.',429)
+            return auth_form(request,activate,'Sign-in capacity reached. Try again shortly.',429,data.get('token','') if activate else '')
         except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
             raise web.HTTPServiceUnavailable(text='Player accounts temporarily unavailable') from None
 
-    def admin_form(request,session,notice='',link=''):
+    async def admin_form(request,session,notice='',link=''):
         body=('<div class="kicker">Account administrator</div><h1>PLAYER INVITATIONS</h1>'+
               ('<p role="status">'+_h(notice)+'</p>' if notice else '')+
               ('<section class="card"><h2>Private one-time link</h2><p>Copy and send to the intended player only. Expires in 24 hours.</p><textarea readonly rows="3">'+_h(link)+'</textarea></section>' if link else '')+
               '<form class="card account-form" method="post" action="/auth/player/admin"><input type="hidden" name="csrf" value="'+_h(session.csrf)+'">'+
               '<label>Unique player ID <input name="player" maxlength="24" required></label>'+
-              '<label>Action <select name="operation"><option value="invite">Create new invitation</option><option value="reset">Reset existing password and revoke sessions</option></select></label>'+
+              '<label>Action <select name="operation"><option value="invite">Create new invitation</option><option value="reset">Reset existing password and revoke sessions</option><option value="revoke">Revoke outstanding invitation</option></select></label>'+
               '<button class="button" type="submit">Issue private link</button></form><p>Only one invitation per intended player. A reset immediately disables the old password and sessions.</p>')
+        rows=await asyncio.to_thread(standalone_accounts.admin_accounts,session.discord_id)
+        body+='<section class="section"><h2>Recent player accounts</h2>'+_table(('Player ID','Status','Locked','Discord linked'),[(r['player_id'],r['status'],'Yes' if r['locked'] else 'No','Yes' if r['linked'] else 'No') for r in rows])+'</section>'
         return account_response('Player administration',body,request,session=session)
 
     async def local_admin(request):
         session=web_oauth.require_session(request)
-        if not ready_fn() or not standalone_accounts.enabled() or not standalone_accounts.admin(session.discord_id):
+        if not ready_fn() or not standalone_accounts.enabled() or session.local_epoch is not None or not standalone_accounts.admin(session.discord_id):
             raise web.HTTPForbidden(text='Account administrator permission required')
-        if request.method=='GET':return admin_form(request,session)
+        if request.method=='GET':return await admin_form(request,session)
         data=await account_post_data(request,{'csrf','player','operation'},session.csrf)
-        if data['operation'] not in ('invite','reset'):raise web.HTTPBadRequest(text='Invalid account operation')
+        if data['operation'] not in ('invite','reset','revoke'):raise web.HTTPBadRequest(text='Invalid account operation')
         try:
+            if data['operation']=='revoke':
+                await asyncio.to_thread(standalone_accounts.revoke_invitation,session.discord_id,data['player'])
+                return await admin_form(request,session,'Outstanding invitation revoked.')
             token=await asyncio.to_thread(standalone_accounts.issue,session.discord_id,data['player'],data['operation']=='reset')
         except standalone_accounts.AuthFailure as exc:
-            return admin_form(request,session,str(exc))
+            return await admin_form(request,session,str(exc))
         except (sqlite3.Error,web_account.AccountUnavailable):
             raise web.HTTPServiceUnavailable(text='Player accounts temporarily unavailable') from None
-        return admin_form(request,session,'Link issued for player ID '+data['player'].lower()+'. Send that ID with the link.',web_oauth.public_origin()+'/auth/player/activate?token='+token)
+        return await admin_form(request,session,'Link issued for player ID '+data['player'].lower()+'. Send that ID with the link.',web_oauth.public_origin()+'/auth/player/activate#token='+token)
+
+    async def account_settings_page(request):
+        session=web_oauth.require_session(request)
+        if not ready_fn() or not standalone_accounts.enabled():raise web.HTTPServiceUnavailable(text='Player accounts unavailable')
+        state=await asyncio.to_thread(standalone_accounts.account_status,session.discord_id)
+        content='<div class="kicker">Account security</div><h1>ACCOUNT &amp; SIGN-IN</h1>'
+        if state:
+            content+='<p>Player ID: <strong>'+_h(state['player_id'])+'</strong> · '+('Discord linked' if state['linked'] else 'Standalone')+'</p>'
+            if not state['linked'] and session.local_epoch is not None:
+                content+=('<p>Link Discord before creating your standalone bowler. If Discord already owns a bowler, that career will be used. Two existing careers cannot be merged.</p>'
+                    '<form method="post" action="/auth/player/link"><input type="hidden" name="csrf" value="'+_h(session.csrf)+'"><button class="button" type="submit">Verify and link Discord</button></form>')
+            elif state['linked'] and session.local_epoch is None:
+                content+=('<form method="post" action="/auth/player/linked-reset"><input type="hidden" name="csrf" value="'+_h(session.csrf)+'"><button class="button" type="submit">Reset linked player password</button></form>')
+            elif state['linked']:
+                content+='<p>To reset this password, sign in with Discord.</p>'
+        else:
+            content+='<p>This account uses Discord sign-in. A standalone invitation can be linked before its bowler is created.</p>'
+        return account_response('Account security',content,request,session=session)
+
+    async def begin_link(request):
+        session=web_oauth.require_session(request)
+        if not ready_fn() or not standalone_accounts.enabled() or session.local_epoch is None or not web_account.is_local_owner(web_account.owner_number(session.discord_id)):
+            raise web.HTTPForbidden(text='Standalone account sign-in required')
+        await account_post_data(request,{'csrf'},session.csrf)
+        config=web_oauth.settings()
+        if not config:raise web.HTTPServiceUnavailable(text='Discord linking unavailable')
+        try:
+            url,verifier=manager.begin(config,link_session=request.cookies.get(web_oauth.COOKIE_NAME))
+        except web_oauth.OAuthUnavailable:raise web.HTTPServiceUnavailable(text='Login capacity reached') from None
+        reply=web.HTTPSeeOther(url)
+        reply.set_cookie(web_oauth.OAUTH_COOKIE,verifier,httponly=True,secure=True,samesite='Lax',path='/auth',max_age=web_oauth.STATE_TTL)
+        return reply
+
+    async def linked_reset(request):
+        session=web_oauth.require_session(request)
+        if not ready_fn() or not standalone_accounts.enabled() or session.local_epoch is not None:
+            raise web.HTTPForbidden(text='Verified Discord sign-in required')
+        await account_post_data(request,{'csrf'},session.csrf)
+        try:
+            token=await asyncio.to_thread(standalone_accounts.linked_reset,session.discord_id)
+        except standalone_accounts.AuthFailure as exc:
+            raise web.HTTPConflict(text=str(exc)) from None
+        link=web_oauth.public_origin()+'/auth/player/activate#token='+token
+        return account_response('Reset player password','<h1>RESET PLAYER PASSWORD</h1><p>Your previous player password and password sessions are revoked.</p><a class="button" href="'+_h(link)+'">Set new password</a>',request,session=session)
+
+    async def activation_script(_request):
+        return web.FileResponse(Path(__file__).with_name('activation.js'),headers={'Content-Type':'application/javascript'})
 
     async def begin_login(request):
         config = web_oauth.settings()
@@ -1173,9 +1231,22 @@ def register_club_routes(app, ready_fn):
         code = request.query.get('code')
         verifier = request.cookies.get(web_oauth.OAUTH_COOKIE)
         try:
-            manager.take_state(state, verifier)
+            link_session=manager.take_state(state, verifier)
             identity = await web_oauth.exchange_and_identify(config, code)
+            old=request.cookies.get(web_oauth.COOKIE_NAME)
+            if link_session is not None:
+                local=web_oauth.session_from_request(request)
+                if old!=link_session or local is None or local.local_epoch is None or manager.identify_session(old)!=local:
+                    raise web_oauth.OAuthFailure('Link session expired')
+                await asyncio.to_thread(standalone_accounts.link_discord,local.discord_id,local.local_epoch,identity['id'])
+            if old:manager.sessions.pop(old,None)
             key, session = manager.new_session(identity)
+        except standalone_accounts.AuthFailure as exc:
+            raise web.HTTPConflict(text=str(exc)) from None
+        except ValueError:
+            raise web.HTTPForbidden(text='Invalid account identity') from None
+        except (sqlite3.Error,web_account.AccountUnavailable):
+            raise web.HTTPServiceUnavailable(text='Account linking temporarily unavailable') from None
         except web_oauth.OAuthUnavailable:
             raise web.HTTPServiceUnavailable(text='Discord login capacity reached') from None
         except web_oauth.OAuthFailure:
@@ -1188,7 +1259,9 @@ def register_club_routes(app, ready_fn):
         return response
 
     async def logout(request):
-        data = await request.post()
+        session=web_oauth.session_from_request(request)
+        if session is None:raise web.HTTPForbidden(text='Unable to verify sign-out request')
+        data=await account_post_data(request,{'csrf'},session.csrf)
         if not manager.logout(request.cookies.get(web_oauth.COOKIE_NAME), data.get('csrf')):
             raise web.HTTPForbidden(text='Unable to verify sign-out request')
         response = web.HTTPFound('/club')
@@ -1237,6 +1310,10 @@ def register_club_routes(app, ready_fn):
     app.router.add_get('/club/live/fragment', spectator_fragment)
     app.router.add_get('/club/competitions/fragment', spectator_fragment)
     app.router.add_get('/club/spectator.js', spectator_script)
+    app.router.add_get('/auth/player/account', account_settings_page)
+    app.router.add_post('/auth/player/link', begin_link)
+    app.router.add_post('/auth/player/linked-reset', linked_reset)
+    app.router.add_get('/auth/player/activate.js', activation_script)
     app.router.add_get('/auth/player/login', local_form)
     app.router.add_post('/auth/player/login', local_submit)
     app.router.add_get('/auth/player/activate', local_form)
