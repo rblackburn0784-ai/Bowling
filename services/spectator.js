@@ -25,7 +25,7 @@
       if (typeof data.html !== 'string') throw new Error('Invalid response');
       if (paused || document.hidden) return;
       // Fragment HTML is escaped server-side. It has no user session or executable content.
-      if (region.dataset.last !== data.html && !region.contains(document.activeElement) && !region.querySelector('[data-replaying]')) {
+      if (region.dataset.last !== data.html && !region.contains(document.activeElement) && !region.querySelector('[data-replaying], .broadcast-expanded') && !document.fullscreenElement) {
         const parsed = new DOMParser().parseFromString(data.html, 'text/html');
         region.replaceChildren(...Array.from(parsed.body.childNodes));
         region.dataset.last = data.html;
@@ -56,8 +56,23 @@
   schedule();
 })();
 
-/* Manual, bounded playback of a committed delivery's before/after pin truth. */
+/* Cinematic playback only: same saved pin truth in every camera. */
 document.addEventListener('click', async (event) => {
+  const full = event.target.closest('.broadcast-fullscreen');
+  if (full) {
+    const panel = full.closest('.broadcast');
+    if (!panel) return;
+    if (document.fullscreenElement === panel) { await document.exitFullscreen(); return; }
+    if (panel.classList.contains('broadcast-expanded')) {
+      panel.classList.remove('broadcast-expanded'); full.textContent='Fullscreen';
+      full.setAttribute('aria-pressed','false'); return;
+    }
+    try {
+      if (panel.requestFullscreen) { await panel.requestFullscreen(); return; }
+    } catch (_) {}
+    panel.classList.add('broadcast-expanded'); full.textContent='Exit fullscreen';
+    full.setAttribute('aria-pressed','true'); return;
+  }
   const button = event.target.closest('.broadcast-replay');
   if (!button) return;
   const panel = button.closest('.broadcast');
@@ -66,23 +81,67 @@ document.addEventListener('click', async (event) => {
   button.disabled = true;
   const pins = Array.from(panel.querySelectorAll('[data-pin]'));
   const bowler = panel.querySelector('[data-sprite]');
+  const ball = panel.querySelector('.cinematic-ball');
+  const banner = panel.querySelector('.cinematic-banner');
   const key = bowler && bowler.dataset.sprite;
+  const validKey = key && /^[a-z0-9][a-z0-9_]{0,39}$/.test(key);
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let motion = null;
+  try { motion = JSON.parse(panel.dataset.motion || 'null'); } catch (_) {}
+  const reset = () => {
+    pins.forEach(pin => {
+      pin.classList.remove('pin-impact');
+      pin.classList.toggle('pin-hidden', pin.dataset.after !== '1');
+    });
+    if (ball) ball.hidden = true;
+    if (banner) banner.hidden = true;
+    if (validKey) bowler.src = '/art/broadcast/sprite/'+key+'/1.png';
+  };
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.before !== '1'));
-    if (bowler && /^[a-z0-9][a-z0-9_]{0,39}$/.test(key)) {
-      for (let i=1;i<=5;i++) {
-        bowler.src = '/art/broadcast/sprite/'+key+'/'+i+'.png';
-        await delay(180);
-      }
+    if (validKey) {
+      const poses = Array.from({length:5},(_,i)=>'/art/broadcast/sprite/'+key+'/'+(i+1)+'.png');
+      poses.forEach(src => {const image = new Image(); image.src=src;});
+      for (const src of poses) { bowler.src = src; await delay(180); }
     } else await delay(900);
-    pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.after !== '1'));
-    await delay(550);
+    if (ball && motion) {
+      const path = motion.path;
+      ball.hidden=false;
+      const keyframes=path.map((p,i)=>({left:p[0]+'%',top:p[1]+'%',width:p[2]+'%',
+        transform:'translate(-50%,-50%) rotate('+(i*85)+'deg)',offset:i/(path.length-1)}));
+      if (ball.animate) {
+        const animation=ball.animate(keyframes,{duration:1450,fill:'forwards',easing:'linear'});
+        await animation.finished; ball.hidden=true; animation.cancel();
+      } else { ball.hidden=true; }
+    }
+    const falling = pins.filter(pin=>pin.dataset.before==='1' && pin.dataset.after==='0');
+    const order = motion ? motion.order : [...new Set(falling.map(pin=>Number(pin.dataset.pin)))].sort((a,b)=>a-b);
+    for (const n of order) {
+      falling.filter(pin=>Number(pin.dataset.pin)===n).forEach(pin=>pin.classList.add('pin-impact'));
+      await delay(55);
+    }
+    await delay(320);
+    pins.forEach(pin=>pin.classList.toggle('pin-hidden',pin.dataset.after!=='1'));
+    if (banner) banner.hidden=false;
+    if (validKey && panel.dataset.cheer==='1') bowler.src='/art/broadcast/sprite/'+key+'/cheer.png';
+    await delay(1100);
   } finally {
-    pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.after !== '1'));
-    if (bowler && key) bowler.src = '/art/broadcast/sprite/'+key+'/1.png';
-    delete panel.dataset.replaying;
-    button.disabled = false;
+    reset(); delete panel.dataset.replaying; button.disabled=false;
   }
+});
+document.addEventListener('fullscreenchange',()=>{
+  document.querySelectorAll('.broadcast-fullscreen').forEach(button=>{
+    const active=document.fullscreenElement===button.closest('.broadcast');
+    button.textContent=active?'Exit fullscreen':'Fullscreen';
+    button.setAttribute('aria-pressed',String(active));
+  });
+});
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  document.querySelectorAll('.broadcast-expanded').forEach(panel=>{
+    panel.classList.remove('broadcast-expanded');
+    const button=panel.querySelector('.broadcast-fullscreen');
+    if(button){button.textContent='Fullscreen';button.setAttribute('aria-pressed','false');}
+  });
 });

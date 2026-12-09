@@ -1,5 +1,7 @@
 """Sanitized, read-only broadcast projection; no simulation or RNG."""
 import re
+import math
+from services.ball_sprites import BALL_VARIANTS, resolve_ball_variant, path_points, point_on_path
 
 PIN_SET = set(range(1, 11))
 SPRITE = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
@@ -15,6 +17,54 @@ def pins(value):
 
 def sprite(value):
     return value if isinstance(value, str) and SPRITE.fullmatch(value) and value != 'none' else None
+
+
+BALL_FILES = {name for names in BALL_VARIANTS.values() for name in names}
+
+
+def motion(event, down):
+    """Bounded visual geometry, never expose raw physics or RNG."""
+    saved = event.get('motion')
+    if isinstance(saved, dict):
+        path = saved.get('path')
+        order = saved.get('order')
+        ball = saved.get('ball')
+        if (isinstance(path, list) and len(path) == 13
+                and all(isinstance(p, list) and len(p) == 3
+                        and all(type(v) in (int,float) and math.isfinite(v) for v in p)
+                        and 0 <= p[0] <= 100 and 0 <= p[1] <= 100 and 2 <= p[2] <= 12 for p in path)
+                and isinstance(ball, str) and ball in BALL_FILES
+                and pins(order) == sorted(down)):
+            return {'path':path, 'order':order, 'ball':ball}
+    physics = event.get('physics')
+    if not isinstance(physics, dict):
+        return None
+    key = event.get('ball_key')
+    if not isinstance(key, str):
+        return None
+    ball = resolve_ball_variant(key, event.get('bowler'))
+    if ball not in BALL_FILES:
+        return None
+    try:
+        pts = path_points(event)
+        path = []
+        for i in range(13):
+            progress = i / 12
+            x,y = point_on_path(pts, progress)
+            fraction = max(0., min(1., (640-y)/295))
+            t = max(0., min(1., (progress-.62)/.20))
+            release = 195*(1-t*t*(3-2*t))
+            px = (470+(x-340)*(1.3-.55*fraction)+release)/941*100
+            py = (1515-994*fraction)/1672*100
+            if not all(math.isfinite(v) for v in (px,py)):
+                return None
+            path.append([round(max(0,min(100,px)),2),round(py,2),round((82-44*fraction)/941*100,2)])
+        order = physics.get('contact_order')
+        if pins(order) != sorted(down):
+            order = sorted(down, key=lambda n:(0 if n==1 else 1 if n<=3 else 2 if n<=6 else 3,n))
+        return {'path':path,'order':list(order),'ball':ball}
+    except (ValueError,TypeError,OverflowError,AttributeError):
+        return None
 
 
 def delivery(event, sprite_key=None):
@@ -40,7 +90,8 @@ def delivery(event, sprite_key=None):
                    str(count) + ' pins')
     return {'bowler': name[:60], 'frame': frame, 'ball': ball, 'before': before,
             'down': down, 'after': after, 'pins': count, 'celebration': celebration,
-            'sprite': sprite(sprite_key if sprite_key is not None else event.get('sprite'))}
+            'sprite': sprite(sprite_key if sprite_key is not None else event.get('sprite')),
+            'motion': motion(event, down)}
 
 
 def project(payload, player):
