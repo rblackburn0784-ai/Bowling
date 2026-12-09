@@ -1,0 +1,84 @@
+"""Authenticated web account preferences; no bowling or career mutations.
+
+Discord remains the identity authority in this release. The only writable
+field is a spectator preference, scoped to the verified OAuth account.
+"""
+import os
+import re
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from config import DB_PATH
+from services.railway_migration import migration_verified
+
+OWNER = re.compile(r'[0-9]{15,19}\Z')
+MODES = ('automatic', 'manual')
+DEFAULT = {'replay_mode':'automatic', 'revision':0}
+
+
+class AccountUnavailable(RuntimeError):
+    pass
+
+
+class AccountConflict(RuntimeError):
+    pass
+
+
+def enabled():
+    return os.getenv('BOWLING_WEB_INTERACTIVE','0') == '1'
+
+
+def owner_number(identity):
+    if not isinstance(identity,str) or not OWNER.fullmatch(identity):
+        raise ValueError('Invalid verified identity')
+    number = int(identity)
+    if not 0 < number <= 2**63-1:
+        raise ValueError('Invalid verified identity')
+    return number
+
+
+def connection(database=None, write=False):
+    db = Path(database or DB_PATH)
+    if os.getenv('BOWLING_DATA_READY','0') != '1' or not migration_verified(db):
+        raise AccountUnavailable('Player records are not available')
+    if write and not enabled():
+        raise AccountUnavailable('Interactive account settings are not enabled')
+    con = sqlite3.connect(db.resolve().as_uri() + ('?mode=rw' if write else '?mode=ro'),
+                          uri=True,timeout=3)
+    con.row_factory = sqlite3.Row
+    con.execute('PRAGMA busy_timeout=3000')
+    if not write:
+        con.execute('PRAGMA query_only=ON')
+    return con
+
+
+def preferences(identity, database=None):
+    owner = owner_number(identity)
+    with closing(connection(database)) as con:
+        row = con.execute('SELECT replay_mode,revision FROM web_account_preferences WHERE owner_id=?',
+                          (owner,)).fetchone()
+        return dict(row) if row else dict(DEFAULT)
+
+
+def save_preferences(identity, replay_mode, expected_revision, database=None):
+    owner = owner_number(identity)
+    if replay_mode not in MODES or type(expected_revision) is not int or not 0 <= expected_revision < 2**31:
+        raise ValueError('Invalid preference or revision')
+    with closing(connection(database,write=True)) as con:
+        with con:
+            con.execute('BEGIN IMMEDIATE')
+            row = con.execute('SELECT replay_mode,revision FROM web_account_preferences WHERE owner_id=?',
+                              (owner,)).fetchone()
+            current = dict(row) if row else dict(DEFAULT)
+            # Repeated identical submissions cannot advance the revision.
+            if current['replay_mode'] == replay_mode:
+                return current
+            if current['revision'] != expected_revision:
+                raise AccountConflict('Settings changed in another tab. Reload and try again.')
+            revision = expected_revision+1
+            con.execute("""
+                INSERT INTO web_account_preferences(owner_id,replay_mode,revision)
+                VALUES(?,?,?) ON CONFLICT(owner_id) DO UPDATE SET
+                replay_mode=excluded.replay_mode,revision=excluded.revision
+            """,(owner,replay_mode,revision))
+            return {'replay_mode':replay_mode,'revision':revision}

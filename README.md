@@ -1,3 +1,9 @@
+# v2.9.9 — Interactive Bowling Club Foundations
+
+Authenticated Player Hub and opt-in, account-scoped persistent broadcast preferences. Website gameplay remains disabled. See [release notes](docs/v2.9.9_interactive_foundations.md).
+
+---
+
 # v2.9.8g — Broadcast Studio 2.0
 
 Public match introductions, roster cards, opt-out automatic replay of newly observed deliveries, fullscreen live scorecard updates, recent committed finals and perfect-game/high-game banners. [Release notes](docs/v2.9.8g_broadcast_studio.md).

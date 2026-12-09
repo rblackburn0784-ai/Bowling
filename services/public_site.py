@@ -18,7 +18,7 @@ from services.bowler_sprites import installed_sprites, sprite_label, has_sequenc
 from services.railway_migration import migration_verified
 from services.ball_sprites import BALL_VARIANTS
 
-VERSION = '2.9.8g'
+VERSION = '2.9.9'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
