@@ -453,7 +453,10 @@ class Games(commands.Cog):
   key=ch.id
   save_snapshot(key,s,'pre_ball')
   prior_cards=s.card();prior_scores=s.scores()
+  broadcast_bowler=s.current().bowler
   ev=s.bowl()
+  from services.web_broadcast import delivery as broadcast_delivery
+  s.broadcast_delivery=broadcast_delivery(ev,getattr(broadcast_bowler,'sprite_key',None))
   ev['attribute_changes']=[] if getattr(s,'friendly_challenge',False) else delivery_growth(ev,s.rng)
   s.last_attribute_changes=ev['attribute_changes'];s.last_attribute_bowler_id=ev['bowler_id']
   save_snapshot(key,s,'post_ball')

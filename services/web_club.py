@@ -12,6 +12,7 @@ from urllib.parse import quote
 from config import DB_PATH
 from services.railway_migration import migration_verified
 from services.spectator_scoring import frame_card
+from services.web_broadcast import project
 
 SNOWFLAKE = re.compile(r'[0-9]{15,22}\Z')
 
@@ -178,6 +179,7 @@ def live_competitive_matches():
                 results.append({'bowlers': names,
                                 'frame': min(frame_no, 10),
                                 'scorecards': scorecards,
+                                'broadcast': project(payload, players[current_index]),
                                 'lane': str(payload.get('lane', 'house'))[:24],
                                 'updated_at': str(row['updated_at'])[:19]})
             except (ValueError, TypeError, KeyError):
