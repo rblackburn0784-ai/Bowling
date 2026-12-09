@@ -9,6 +9,7 @@ from services import web_club
 from services import web_oauth
 from services.cutover_readiness import public_status
 from services.web_broadcast_ui import render as broadcast_panel
+from services.bowler_sprites import has_sequence
 
 SCHEME = 'https'
 REFRESH_SECONDS = 12
@@ -82,7 +83,7 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 .section{margin-top:36px}
 .list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
 font-size:.91rem;color:#dbe9f5}
-.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
 table{font-variant-numeric:tabular-nums}
@@ -100,7 +101,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8f · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8g · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -257,12 +258,54 @@ def _recent_results(data):
           r['away'],r['played_at'] or '—') for r in data]) + '</section>'
 
 
-def _spectator(content):
+def _spectator(content, live=False):
     return ('<div class="spectator-bar"><span id="spectator-status" role="status" aria-live="polite">'
             'Automatic updates every 12 seconds</span><button class="pill" id="spectator-toggle" '
             'type="button" aria-pressed="false">Pause updates</button></div>'
+            + ('<label class="auto-replay"><input id="auto-replay" type="checkbox" checked> Auto replay latest delivery</label>' if live else '') +
             '<noscript><p>Automatic updates need JavaScript. Reload this page for the latest saved view.</p></noscript>'
             '<div id="spectator-content">' + content + '</div>')
+
+
+def _roster(roster):
+    cards = []
+    for player in roster:
+        key = player.get('sprite')
+        portrait = ('<img src="/art/broadcast/sprite/'+_h(key)+'/1.png" alt="">' if key and has_sequence(key) else '')
+        cards.append('<div class="studio-player">'+portrait+'<strong>'+_h(player['name'])+
+                     '</strong><span>'+_h(player.get('team') or 'Individual bowler')+'</span></div>')
+    return '<div class="studio-roster">'+''.join(cards)+'</div>' if cards else ''
+
+
+def _studio_finals(data, active=()):
+    if not data:
+        return ''
+    fragments = []
+    for game in data:
+        if game['match_key'] in active:
+            continue
+        rows = [(r['name'],r['team'] or '—',r['score']) for r in game['scores']]
+        leaders = [r['name'] for r in game['scores'] if r['score']==game['high_game']]
+        banner = ('<div class="studio-perfect">PERFECT GAME · '+_h(', '.join(game['perfect']))+
+                  ' · 300</div>') if game['perfect'] else ''
+        fragments.append('<article class="card studio-match studio-final" data-match-key="'+
+                         _h(game['match_key'])+'" data-delivery-no="0"><div class="broadcast-header">'
+                         '<span class="tag">Committed final result</span><button type="button" class="pill broadcast-fullscreen" aria-pressed="false">Fullscreen</button></div>'+
+                         banner+'<h2>FINAL SCORECARD</h2><p>High game: '+_h(', '.join(leaders))+
+                         ' · '+_h(game['high_game'])+'</p>'+_roster(game['scores'])+
+                         _table(('Bowler','Team','Score'),rows)+'<p class="muted">Finished '+_h(game['finished_at'])+' UTC</p></article>')
+    return '<section class="section"><h2>Recent broadcast finals</h2>'+''.join(fragments)+'</section>' if fragments else ''
+
+
+def _studio_match(m):
+    roster = m.get('roster',[])
+    opening = ('<div class="studio-opening"><img src="/art/start.png" alt=""><strong>ON THE LANES · MATCH INTRODUCTION</strong></div>'
+               if m.get('delivery_no',0)==0 and roster else '')
+    return ('<article class="card studio-match" data-match-key="'+_h(m.get('match_key',''))+
+            '" data-delivery-no="'+_h(m.get('delivery_no',0))+'"><span class="tag">Frame '+_h(m['frame'])+
+            '</span><h3>'+_h(' vs '.join(m['bowlers']))+'</h3><p>Oil pattern: '+_h(m['lane'])+
+            '</p><p class="muted">Last saved: '+_h(m.get('updated_at','—'))+' UTC</p>'+opening+_roster(roster)+
+            broadcast_panel(m.get('broadcast'))+_scorecard(m)+'</article>')
 
 
 def _live_page(data):
@@ -274,11 +317,7 @@ def _live_page(data):
              'and cannot throw or change a ball. Saved delivery replays are visual only. Confirmed scores exclude unresolved strike and spare bonuses.</p>')
     if not data:
         return intro + '<div class="state">No competitive matches are currently in progress.</div>'
-    return intro + '<div>' + ''.join(
-        '<article class="card"><span class="tag">Frame ' + _h(m['frame']) +
-        '</span><h3>' + _h(' vs '.join(m['bowlers'])) + '</h3><p>Oil pattern: ' +
-        _h(m['lane']) + '</p><p class="muted">Last saved: ' +
-        _h(m.get('updated_at','—')) + ' UTC</p>' + broadcast_panel(m.get('broadcast')) + _scorecard(m) + '</article>' for m in data) + '</div>'
+    return intro + '<div>' + ''.join(_studio_match(m) for m in data) + '</div>'
 
 
 def _connection_page(info):
@@ -359,7 +398,9 @@ def register_club_routes(app, ready_fn):
         if kind == 'live':
             data = web_club.live_competitive_matches() if ready else None
             recent = web_club.recent_competitive_results() if ready else None
-            return ready, _live_page(data) + _recent_results(recent)
+            finals = web_club.recent_broadcast_finals() if ready else None
+            active = {m.get('match_key') for m in data or []}
+            return ready, _live_page(data) + _studio_finals(finals, active) + _recent_results(recent)
         data = web_club.competition_dashboard() if ready else None
         return ready, _competitions_page(data)
 
@@ -384,7 +425,7 @@ def register_club_routes(app, ready_fn):
     async def live(request):
         session = web_oauth.session_from_request(request)
         ready, content = spectator_view('live')
-        return web.Response(text=_shell('Live Alley', _spectator(content), session,
+        return web.Response(text=_shell('Live Alley', _spectator(content, live=True), session,
             refresh=True, login_available=_login_available(ready)), content_type='text/html')
 
     async def my_bowler(request):
