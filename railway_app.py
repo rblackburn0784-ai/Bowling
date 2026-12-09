@@ -15,10 +15,13 @@ from config import DB_PATH, DATA_DIR
 from services.public_site import create_public_app, migration_ready
 from services.worker_lock import DiscordWorkerLock
 from services.production_cutover import approved
+from services.fresh_start import bootstrap
 
 log = logging.getLogger('gutter_saints.railway')
 
 async def run():
+    if os.getenv('BOWLING_FRESH_START') == '1':
+        bootstrap(DB_PATH)
     app = create_public_app(bot)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()

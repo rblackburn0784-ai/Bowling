@@ -1,3 +1,9 @@
+# v2.9.8e1 — Fresh Club Bootstrap
+
+Optional explicit fresh database initialization in a new empty persistent directory. Existing files are never overwritten. The hosted Discord worker still requires separate confirmation that the old bot has stopped. See [fresh start guide](docs/v2.9.8e1_fresh_start.md).
+
+---
+
 # v2.9.8e — Bowling Broadcast Experience
 
 Live Alley displays the original lane, overhead and pit artwork and a safe projection of the most recently saved delivery. Manual visual replay uses the original bowler sequence and recorded pin results, without rolling again. [Release notes](docs/v2.9.8e_web_broadcast.md).

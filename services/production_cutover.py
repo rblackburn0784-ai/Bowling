@@ -10,7 +10,7 @@ from pathlib import Path
 
 from config import DB_PATH
 from services.railway_migration import (
-    MigrationError, _utc_now, _write_json_atomic, export_private,
+    MigrationError, _utc_now, _write_json_atomic, export_private, fresh_verified,
     migration_verified, receipt_path, sha256_file, snapshot_counts, verify_private,
 )
 from services.worker_lock import DiscordWorkerLock, WorkerAlreadyRunning
@@ -37,6 +37,8 @@ def _receipt_digest(database):
 def approved(database=DB_PATH):
     """Fail closed on missing/invalid approval or replaced migration receipt."""
     database = Path(database)
+    if fresh_verified(database):
+        return os.getenv('BOWLING_FRESH_START') == '1' and os.getenv('BOWLING_LOCAL_BOT_STOPPED') == '1'
     path = approval_path(database)
     try:
         if not path.is_file() or path.is_symlink():
@@ -105,7 +107,7 @@ def backup(database, output):
     database, output = Path(database), Path(output)
     if not migration_verified(database):
         raise MigrationError('Verified imported database required for production backup')
-    export_private(database, output)
+    export_private(database, output, allow_empty=fresh_verified(database))
     verify_private(output / 'gutter_saints.db', output / 'manifest.json')
     return {'verified': True}
 

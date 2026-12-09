@@ -1,4 +1,4 @@
-"""Gutter Saints v2.9.8e — migration cutover readiness and private dry-run.
+"""Gutter Saints v2.9.8e1 — migration cutover readiness and private dry-run.
 
 Public states contain only safe booleans and human guidance; never paths, names,
 secrets, member IDs, migration manifests, or database rows. The offline drill
@@ -19,7 +19,7 @@ from services.railway_migration import (
     receipt_path, snapshot_counts, verify_private, MigrationError,
 )
 
-VERSION = '2.9.8e'
+VERSION = '2.9.8e1'
 
 
 def _connected(bot):
@@ -53,7 +53,7 @@ def public_status(bot=None, *, db_path=None):
             if records_ready and oauth_ready and connected else
             'Complete Discord sign-in configuration and the protected gateway cutover.'
             if records_ready else
-            'Import and verify the current Bowling database using the private migration tools.'
+            'Initialize a new club or import and verify an existing Bowling database using private operator tools.'
         ),
     }
 
