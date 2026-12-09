@@ -4,6 +4,8 @@ from config import DB_PATH
 
 SCHEMA = '''
 PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS web_team_invites(token TEXT PRIMARY KEY,team_id INTEGER NOT NULL,bowler_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(team_id,bowler_id),FOREIGN KEY(team_id) REFERENCES teams(id) ON DELETE CASCADE,FOREIGN KEY(bowler_id) REFERENCES bowlers(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS web_competition_registration(competition_id INTEGER PRIMARY KEY,FOREIGN KEY(competition_id) REFERENCES competitions(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS web_friendly_matches(match_id TEXT PRIMARY KEY,revision TEXT NOT NULL,host_owner INTEGER NOT NULL,guest_owner INTEGER NOT NULL,host_bowler INTEGER NOT NULL,guest_bowler INTEGER NOT NULL,host_name TEXT NOT NULL,guest_name TEXT NOT NULL,lane TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','active','complete','declined','cancelled','abandoned','expired')),state_json TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK(host_owner<>guest_owner));
 CREATE TABLE IF NOT EXISTS shared_friendly_notification_preferences(owner_id INTEGER PRIMARY KEY,enabled INTEGER NOT NULL CHECK(enabled IN (0,1)));
 CREATE TABLE IF NOT EXISTS shared_friendly_notification_claims(match_id TEXT PRIMARY KEY,recipient INTEGER NOT NULL,claimed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(match_id) REFERENCES web_friendly_matches(match_id) ON DELETE CASCADE);

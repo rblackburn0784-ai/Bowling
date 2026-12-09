@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote
 from aiohttp import web
 from services import web_club
-from services import web_oauth, web_account, rookie_builder, web_locker, web_career, web_practice, web_friendly
+from services import web_oauth, web_account, rookie_builder, web_locker, web_career, web_practice, web_friendly, web_competitions
 from services.lane_physics import PATTERNS
 from services.equipment import BALLS
 from services.bowler_sprites import installed_sprites, sprite_label
@@ -35,7 +35,7 @@ def _shell(title, content, session=None, refresh=False, login_available=False):
         auth = '<span class="user">' + _h(session.display_name) + '</span>'
     active = {'Connected Club':'/club','Competitions':'/club/competitions',
               'Live Alley':'/club/live','My Bowler':'/club/me',
-              'Connection Status':'/club/connection','Player Hub':'/club/play','Create Bowler':'/club/play/create','Equipment Locker':'/club/play/locker','Career Dashboard':'/club/play/career','Practice Alley':'/club/play/practice','Friendly Challenges':'/club/play/friendly'}.get(title)
+              'Connection Status':'/club/connection','Player Hub':'/club/play','Create Bowler':'/club/play/create','Equipment Locker':'/club/play/locker','Career Dashboard':'/club/play/career','Practice Alley':'/club/play/practice','Friendly Challenges':'/club/play/friendly','Competition Centre':'/club/play/competitions'}.get(title)
     def nav(label,path):
         marker = ' aria-current="page"' if active == path else ''
         return '<a class="navlink" href="' + path + '"' + marker + '>' + label + '</a>'
@@ -91,7 +91,7 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 .section{margin-top:36px}
 .list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
 font-size:.91rem;color:#dbe9f5}
-.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.friendly-action{margin:8px 0}.friendly-action input:not([type=hidden]),.friendly-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-action{margin:12px 0}.practice-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-bowl{width:100%;font-size:1.15rem;padding:15px}.career-graph{display:flex;align-items:stretch;gap:5px;overflow-x:auto;padding:12px 0}.career-column{flex:1 0 30px;min-width:30px;display:grid;grid-template-rows:20px 130px 20px;text-align:center;font-size:.68rem}.career-track{background:#08101f;display:flex;align-items:end}.career-track div{background:var(--cyan);width:100%;border-radius:4px 4px 0 0}.career-column small{color:var(--muted)}progress,meter{accent-color:var(--cyan);width:100%}.locker-ball meter{width:100%;accent-color:var(--cyan)}.locker-ball img{height:90px;object-fit:contain}.rookie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}.rookie-sprite{display:grid;gap:4px;text-align:center;padding:7px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rookie-sprite:has(input:checked){border:2px solid var(--cyan);background:#17394c}.rookie-sprite img{width:100%;height:110px;object-fit:contain}.rookie-sprite input{justify-self:center}.rookie-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}#rookie-builder input:not([type=radio]),#rookie-builder select{display:block;width:100%;max-width:360px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}#rookie-builder label{display:block;margin:7px 0}#rookie-builder .rookie-sprite{display:grid}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.cinematic-ball{position:absolute;height:auto;aspect-ratio:1;object-fit:contain;z-index:5;filter:drop-shadow(0 2px 2px #000)}.cinematic-banner{text-align:center;background:#17394c;border:1px solid #f4c36a;border-radius:8px;color:#ffe0a2;padding:9px;font-size:clamp(1rem,3vw,2rem);font-weight:900;letter-spacing:.08em}.pin-impact{animation:pin-fall .32s ease-in forwards}@keyframes pin-fall{to{opacity:0;rotate:72deg;scale:.75}}.broadcast:fullscreen,.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.broadcast-expanded{position:fixed;inset:0;z-index:100}.broadcast:fullscreen .broadcast-grid,.broadcast-expanded .broadcast-grid{max-width: min(100%,950px);margin:10px auto;grid-template-columns:1fr .88fr;align-items:start}.broadcast-right{align-content:start}.broadcast-grid{grid-template-columns:1fr .88fr;align-items:start}@media(max-width:480px){.broadcast-header .pill{font-size:.72rem;padding:8px}.camera-label{font-size:.55rem}}@media(prefers-reduced-motion:reduce){.pin-impact{animation:none}}.studio-match{margin-bottom:16px}.studio-roster{display:flex;gap:8px;overflow:auto;margin:10px 0}.studio-player{flex:0 0 110px;min-width:0;background:#0b1928;border:1px solid #31506a;border-radius:8px;text-align:center;padding:8px;display:grid;gap:4px}.studio-player img{width:100%;height:96px;object-fit:contain}.studio-player strong,.studio-player span{overflow-wrap:anywhere}.studio-player span{font-size:.72rem;color:var(--muted)}.studio-opening{position:relative;border-radius:10px;overflow:hidden;background:#0c1927}.studio-opening img{width:100%;max-height:260px;object-fit:cover;display:block}.studio-opening strong{display:block;padding:10px;color:var(--amber)}.studio-perfect{font-size:clamp(1.2rem,4vw,2.6rem);color:#ffe0a2;border:1px solid #ffd081;padding:18px;text-align:center;font-weight:900}.studio-match:fullscreen,.studio-match.broadcast-expanded{background:#080f1e;padding:12px;overflow:auto;margin:0}.studio-match:fullscreen .broadcast-grid,.studio-match.broadcast-expanded .broadcast-grid{max-width:800px;margin:10px auto}.broadcast-camera.director-focus{outline:2px solid var(--amber);outline-offset:-2px}.auto-replay{display:flex;gap:8px;align-items:center;margin:0 0 14px;color:var(--muted)}.competition-detail{margin:12px 0}.competition-detail summary{cursor:pointer;padding:8px 0}.competition-action{margin:8px 0}.competition-action input:not([type=hidden]){padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.friendly-action{margin:8px 0}.friendly-action input:not([type=hidden]),.friendly-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-action{margin:12px 0}.practice-action select{padding:8px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px}.practice-bowl{width:100%;font-size:1.15rem;padding:15px}.career-graph{display:flex;align-items:stretch;gap:5px;overflow-x:auto;padding:12px 0}.career-column{flex:1 0 30px;min-width:30px;display:grid;grid-template-rows:20px 130px 20px;text-align:center;font-size:.68rem}.career-track{background:#08101f;display:flex;align-items:end}.career-track div{background:var(--cyan);width:100%;border-radius:4px 4px 0 0}.career-column small{color:var(--muted)}progress,meter{accent-color:var(--cyan);width:100%}.locker-ball meter{width:100%;accent-color:var(--cyan)}.locker-ball img{height:90px;object-fit:contain}.rookie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}.rookie-sprite{display:grid;gap:4px;text-align:center;padding:7px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.rookie-sprite:has(input:checked){border:2px solid var(--cyan);background:#17394c}.rookie-sprite img{width:100%;height:110px;object-fit:contain}.rookie-sprite input{justify-self:center}.rookie-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}#rookie-builder input:not([type=radio]),#rookie-builder select{display:block;width:100%;max-width:360px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);font:inherit}#rookie-builder label{display:block;margin:7px 0}#rookie-builder .rookie-sprite{display:grid}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
 table{font-variant-numeric:tabular-nums}
@@ -109,7 +109,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9f · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9g · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -273,6 +273,51 @@ def _spectator(content, live=False, autoplay=True):
             + ('<label class="auto-replay"><input id="auto-replay" type="checkbox"' + (' checked' if autoplay else '') + '> Auto replay latest delivery</label>' if live else '') +
             '<noscript><p>Automatic updates need JavaScript. Reload this page for the latest saved view.</p></noscript>'
             '<div id="spectator-content">' + content + '</div>')
+
+
+def _competition_centre(data,session):
+    writable=web_competitions.enabled()
+    def form(op,fields,body):
+        if not writable:return ''
+        hidden=''.join('<input type="hidden" name="'+_h(k)+'" value="'+_h(v)+'">' for k,v in fields.items())
+        return ('<form class="competition-action" method="post" action="/club/play/competitions">'
+                '<input type="hidden" name="csrf" value="'+_h(session.csrf)+'"><input type="hidden" name="action" value="'+op+'">'+hidden+body+'</form>')
+    def button(label):
+        return '<button class="pill" type="submit">'+_h(label)+'</button>'
+    result='<p class="lead">Shared league and tournament records. Ranked matches and official results are managed by the Discord competition director.</p>'
+    if not writable:result+='<p class="state">Website management is disabled; competition records remain visible.</p>'
+    result+='<section class="section"><h2>My teams</h2>'
+    if data['can_create']:
+        result+=form('create',{},'<label>Team name <input name="name" maxlength="32" required></label> '+button('Create team'))
+    for t in data['teams']:
+        result+='<article class="card"><h3>'+_h(t['name'])+'</h3><p>'+('Captain' if t['captain'] else 'Member')+(' · Roster protected' if t['locked'] else '')+'</p>'
+        result+=_table(('Slot','Bowler'),[(r['slot'],r['name']) for r in t['roster']])
+        if not t['locked']:
+            if t['captain']:
+                result+=form('invite',{'team':t['id']},'<label>Bowler name <input name="name" maxlength="32" required></label> '+button('Invite'))
+            else:
+                result+=form('leave',{'team':t['id']},button('Leave team'))
+        result+='</article>'
+    if not data['teams']:result+='<p class="muted">No team membership yet.</p>'
+    for i in data['invites']:
+        result+='<p>Invitation to '+_h(i['name'])+'</p>'+form('accept',{'token':i['token']},button('Accept'))+form('decline',{'token':i['token']},button('Decline'))
+    result+='</section><section class="section"><h2>Competitions</h2>'
+    for co in data['competitions']:
+        result+='<details class="card competition-detail"><summary><strong>'+_h(co['name'])+'</strong> · '+_h(co['state'].title())+'</summary><p>'+_h(co['season'] or 'Independent competition')+' · '+_h(co['format'].replace('_',' '))+' · '+_h(co['entrant_type'])+'</p>'
+        if data['admin'] and co['state']=='registration':
+            result+=form('registration',{'competition':co['id'],'open':'0' if co['web_open'] else '1'},button('Close web registration' if co['web_open'] else 'Open web registration'))
+        if co['state']=='registration' and co['web_open'] and co['format']!='groups_knockout':
+            for choice in co['choices']:
+                result+=('<p>'+_h(choice['name'])+' · Registered</p>' if choice['registered'] else
+                         form('register',{'competition':co['id'],'entrant':choice['id']},button('Register '+choice['name'])))
+        result+='<h3>Entrants</h3><p>'+_h(', '.join(r['name'] for r in co['entrants']) or 'None yet')+'</p>'
+        result+='<h3>Standings</h3>'+_table(('Entrant','P','W','D','L','Points','Pin diff.'),[(r['name'],r['played'],r['wins'],r['draws'],r['losses'],r['points'],r['differential']) for r in co['standings']])
+        result+='<h3>Fixtures & bracket</h3>'+_table(('Stage / bracket','Round','Home','Away','Score','Status','Winner','Scheduled UTC'),
+          [(str(r['stage'] or 'Main')+' / '+r['bracket'],r['round_no'],r['home'] or 'TBD',r['away'] or 'TBD',
+            str(r['home_score'])+' – '+str(r['away_score']) if r['home_score'] is not None and r['away_score'] is not None else '—',
+            r['status'],r['winner'],r['scheduled_for']) for r in co['fixtures']])
+        result+='</details>'
+    return result+'</section><p><a class="pill" href="/club/play">Player Hub</a> <a class="pill" href="/club/competitions">Public standings</a> <a class="pill" href="/club/live">Live Alley</a></p>'
 
 
 def _friendly_matches(data,session):
@@ -648,7 +693,7 @@ def register_club_routes(app, ready_fn):
             content += ('<div class="grid"><div class="card"><h3>My Bowler</h3><p>Shared career and statistics.</p>'
                         '<a href="/club/me">Open career</a></div><div class="card"><h3>Live Alley</h3>'
                         '<p>Watch saved competition deliveries.</p><a href="/club/live">Watch matches</a></div>'
-                        '<div class="card"><h3>Practice Alley</h3><p>Private, unranked ten-pin practice.</p><a href="/club/play/practice">Open practice</a></div><div class="card"><h3>Friendly Challenges</h3><p>Private two-player games.</p><a href="/club/play/friendly">Challenge a bowler</a></div></div>')
+                        '<div class="card"><h3>Practice Alley</h3><p>Private, unranked ten-pin practice.</p><a href="/club/play/practice">Open practice</a></div><div class="card"><h3>Friendly Challenges</h3><p>Private two-player games.</p><a href="/club/play/friendly">Challenge a bowler</a></div><div class="card"><h3>Competition Centre</h3><p>Teams, fixtures and registration.</p><a href="/club/play/competitions">Open competitions</a></div></div>')
             if bowler:
                 content += '<p><a class="button" href="/club/play/career">Career Dashboard</a> <a class="pill" href="/club/play/locker">Equipment Locker</a></p>'
             if not bowler and rookie_builder.enabled():
@@ -663,6 +708,46 @@ def register_club_routes(app, ready_fn):
                 content += '<div class="state">Interactive account settings are not enabled yet.</div>'
         return web.Response(text=_shell('Player Hub',content,session,
                             login_available=_login_available(ready)),content_type='text/html')
+
+    async def competition_centre(request):
+        session=web_oauth.session_from_request(request)
+        if not session:raise web.HTTPSeeOther('/club/play')
+        if not ready_fn():raise web.HTTPServiceUnavailable(text='Player records unavailable')
+        try:
+            data=await asyncio.to_thread(web_competitions.dashboard,session.discord_id)
+        except (sqlite3.Error,web_account.AccountUnavailable,ValueError):
+            raise web.HTTPServiceUnavailable(text='Competition centre temporarily unavailable') from None
+        content='<div class="kicker">Competition Centre</div><h1>LEAGUES &amp; TOURNAMENTS</h1>'+_competition_centre(data,session)
+        return web.Response(text=_shell('Competition Centre',content,session,login_available=True),content_type='text/html')
+
+    async def competition_submit(request):
+        session=web_oauth.require_session(request)
+        if not ready_fn() or not web_competitions.enabled():
+            raise web.HTTPServiceUnavailable(text='Competition management unavailable')
+        origin=request.headers.get('Origin')
+        config=web_oauth.settings()
+        if origin:
+            expected=urlsplit(config['redirect']) if config else None
+            if expected is None or origin!=expected.scheme+'://'+expected.netloc:
+                raise web.HTTPForbidden(text='Invalid request origin')
+        if request.content_length is None or request.content_length>2048:
+            raise web.HTTPRequestEntityTooLarge(max_size=2048,actual_size=request.content_length or 0)
+        if request.content_type!='application/x-www-form-urlencoded':raise web.HTTPUnsupportedMediaType()
+        data=await request.post()
+        if not {'csrf','action'}.issubset(data) or any(len(data.getall(k))!=1 for k in data):
+            raise web.HTTPBadRequest(text='Invalid competition fields')
+        csrf=data['csrf']
+        if not isinstance(csrf,str) or not hmac.compare_digest(session.csrf.encode(),csrf.encode()):
+            raise web.HTTPForbidden(text='Invalid account request')
+        try:
+            await asyncio.to_thread(web_competitions.action,session.discord_id,data['action'],
+                                    {k:v for k,v in data.items() if k not in ('csrf','action')})
+        except web_competitions.CompetitionConflict as exc:
+            raise web.HTTPConflict(text=str(exc)+' Return to the Competition Centre.') from None
+        except ValueError:raise web.HTTPBadRequest(text='Invalid competition selection') from None
+        except (sqlite3.Error,web_account.AccountUnavailable):
+            raise web.HTTPServiceUnavailable(text='Competition centre temporarily unavailable') from None
+        raise web.HTTPSeeOther('/club/play/competitions')
 
     async def friendly_data(request):
         session=web_oauth.require_session(request)
@@ -1036,6 +1121,8 @@ def register_club_routes(app, ready_fn):
     app.router.add_get('/api/v1/public/connection', connection_api)
     app.router.add_get('/club/me', my_bowler)
     app.router.add_get('/club/play', player_hub)
+    app.router.add_get('/club/play/competitions', competition_centre)
+    app.router.add_post('/club/play/competitions', competition_submit)
     app.router.add_get('/club/play/friendly', friendly_page)
     app.router.add_post('/club/play/friendly', friendly_submit)
     app.router.add_get('/club/play/friendly/fragment', friendly_fragment)

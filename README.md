@@ -1,3 +1,9 @@
+# v2.9.9g — League & Tournament Management
+
+Private competition centre with consent-based team rosters, controlled web registration, fixtures and standings. [Release notes](docs/v2.9.9g_competition_centre.md).
+
+---
+
 # v2.9.9f — Unified Discord & Website Gameplay
 
 One persistent private friendly match across Discord and website, shared revision checks, owner-bound Discord lobby, optional invitation DMs. [Release notes](docs/v2.9.9f_shared_friendly.md).
