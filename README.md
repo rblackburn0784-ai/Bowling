@@ -1,3 +1,9 @@
+# v2.9.8d — Live Club Experience
+
+Live Alley and competition standings refresh in place, with a pause control and connection recovery. Saved competitive frame cards show confirmed ten-pin scoring and recent public fixture results. See [release notes](docs/v2.9.8d_live_club.md). No new gameplay writes or live activation.
+
+---
+
 # v2.9.8c — Production Cutover & Live Synchronisation
 
 The hosted Discord worker now requires a private operator approval bound to the verified migration receipt. Verified online backup and revocation commands are documented in [the production cutover guide](docs/v2.9.8c_production_cutover.md). Do not activate the worker until the current local database is imported, the original bot stopped, and an independent backup verified.
