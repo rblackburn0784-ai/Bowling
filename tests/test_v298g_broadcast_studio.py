@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from services.broadcast_studio import match_key,presentation,finals
+from services.web_broadcast_studio import match_key,presentation,finals
 from services.web_club_ui import _studio_match,_studio_finals,_spectator
 
 UID='a'*32

@@ -13,7 +13,7 @@ from config import DB_PATH
 from services.railway_migration import migration_verified
 from services.spectator_scoring import frame_card
 from services.web_broadcast import project
-from services.broadcast_studio import presentation, finals
+from services.web_broadcast_studio import presentation, finals
 
 SNOWFLAKE = re.compile(r'[0-9]{15,22}\Z')
 
