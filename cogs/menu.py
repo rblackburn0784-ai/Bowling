@@ -171,8 +171,7 @@ class StatPageTwo(OwnedView):
  async def back(self,i,b):await i.response.edit_message(embed=builder_embed(self.state,1),view=StatPageOne(self.state))
  @discord.ui.button(label='Create Bowler',emoji='✅',style=discord.ButtonStyle.success,row=3)
  async def create(self,i,b):
-  from models.bowler import Bowler
-  from services.roster import create_bowler
+  from services.rookie_builder import create_linked_rookie
   from config import DEFAULT_STAT_BUDGET
   from config import CREATION_MIN_STAT,CREATION_MAX_STAT
   if self.state.used!=DEFAULT_STAT_BUDGET:return await i.response.send_message(f'You must spend exactly {DEFAULT_STAT_BUDGET} points before creating your bowler.',ephemeral=True)
@@ -180,10 +179,9 @@ class StatPageTwo(OwnedView):
   if get_bowler_by_owner(i.user.id):return await i.response.send_message('You already have a linked bowler.',ephemeral=True)
   v=self.state.stats
   if self.state.sprite not in installed_sprites():return await i.response.send_message('Character artwork is unavailable.',ephemeral=True)
-  character=Bowler(None,self.state.name,i.user.id,self.state.hand,1,v['accuracy'],v['style'],v['flair'],v['consistency'],v['spin'],v['nerves'])
-  character.sprite_key=self.state.sprite
-  try:create_bowler(character)
-  except Exception as e:return await i.response.send_message(f'Could not create bowler: {e}',ephemeral=True)
+  try:create_linked_rookie(i.user.id,self.state.name,self.state.hand,self.state.sprite,v)
+  except ValueError as e:return await i.response.send_message(str(e),ephemeral=True)
+  except Exception:return await i.response.send_message('Could not create bowler. Please try again.',ephemeral=True)
   await i.response.edit_message(content=f"🎳 **{self.state.name}** created with **{self.state.used}/{DEFAULT_STAT_BUDGET}** points.",embed=None,view=HomeView())
  @discord.ui.button(label='Cancel',style=discord.ButtonStyle.danger,row=3)
  async def cancel(self,i,b):await i.response.edit_message(content='Bowler creation cancelled.',embed=None,view=HomeView())

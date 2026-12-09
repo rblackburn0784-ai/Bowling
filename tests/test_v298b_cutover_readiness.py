@@ -1,4 +1,4 @@
-"""v2.9.9 — migration readiness, safe preview UI and private cutover rehearsal."""
+"""v2.9.9a — migration readiness, safe preview UI and private cutover rehearsal."""
 import json
 import os
 import sqlite3
@@ -20,7 +20,7 @@ class PrivateCutoverControls(unittest.TestCase):
         }):
             path=Path(directory)/'gutter_saints.db'
             result=cutover_readiness.public_status(db_path=path)
-            self.assertEqual(result['version'],'2.9.9')
+            self.assertEqual(result['version'],'2.9.9a')
             self.assertEqual(result['phase'],'preview')
             self.assertTrue(result['checks']['website'])
             self.assertFalse(result['checks']['player_records'])
@@ -147,7 +147,7 @@ class ConnectionPages(unittest.IsolatedAsyncioTestCase):
         r=await self.client.get('/api/v1/public/connection')
         self.assertEqual(r.status,200)
         data=await r.json()
-        self.assertEqual(data['version'],'2.9.9')
+        self.assertEqual(data['version'],'2.9.9a')
         self.assertEqual(data['phase'],'preview')
         self.assertFalse(data['checks']['player_records'])
         self.assertFalse(data['checks']['account_sign_in'])
@@ -167,7 +167,7 @@ class ConnectionPages(unittest.IsolatedAsyncioTestCase):
     async def test_website_version_and_discord_readiness_remain_separate(self):
         h=await self.client.get('/healthz')
         self.assertEqual(h.status,200)
-        self.assertEqual((await h.json())['version'],'2.9.9')
+        self.assertEqual((await h.json())['version'],'2.9.9a')
         r=await self.client.get('/readyz')
         self.assertEqual(r.status,503)
         self.assertFalse((await r.json())['data_ready'])
