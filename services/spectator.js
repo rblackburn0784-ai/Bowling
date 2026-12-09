@@ -11,6 +11,7 @@
   let paused = false, busy = false, timer, failures = 0;
   const auto = document.getElementById('auto-replay');
   const seen = new Map();
+  const fullViews = new WeakMap();
   const matches = root => Array.from(root.querySelectorAll('.studio-match[data-match-key]'));
   function remember(root, play=false) {
     let candidate = null;
@@ -42,6 +43,9 @@
         }
         return false;
       }
+      const signature = replacement.outerHTML;
+      if (fullViews.get(expanded) === signature) return false;
+      fullViews.set(expanded,signature);
       const focus = expanded.contains(document.activeElement) ? document.activeElement : null;
       const focusClass = focus && ['broadcast-fullscreen','broadcast-replay'].find(c=>focus.classList.contains(c));
       expanded.replaceChildren(...Array.from(replacement.childNodes));
@@ -53,7 +57,12 @@
       remember(expanded.parentElement,true);
       return false;
     }
+    const focus = document.activeElement;
+    const focusMatch = focus?.closest('.studio-match');
+    const focusClass = focusMatch && ['broadcast-fullscreen','broadcast-replay'].find(c=>focus.classList.contains(c));
+    const focusKey = focusMatch?.dataset.matchKey;
     region.replaceChildren(...Array.from(parsed.body.childNodes));
+    if (focusClass && focusKey) matches(region).find(m=>m.dataset.matchKey===focusKey)?.querySelector('.'+focusClass)?.focus({preventScroll:true});
     remember(region,true);
     return true;
   }
@@ -73,7 +82,7 @@
       if (typeof data.html !== 'string') throw new Error('Invalid response');
       if (paused || document.hidden) return;
       // Fragment HTML is escaped server-side. It has no user session or executable content.
-      if (region.dataset.last !== data.html && !region.querySelector('[data-replaying]') && (!region.contains(document.activeElement) || document.fullscreenElement || region.querySelector('.broadcast-expanded'))) {
+      if (region.dataset.last !== data.html && !region.querySelector('[data-replaying]') && (!region.contains(document.activeElement) || document.activeElement?.matches('.broadcast-fullscreen,.broadcast-replay') || document.fullscreenElement || region.querySelector('.broadcast-expanded'))) {
         const parsed = new DOMParser().parseFromString(data.html, 'text/html');
         if (applyFragment(parsed)) region.dataset.last = data.html;
       }
