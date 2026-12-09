@@ -1,4 +1,4 @@
-"""Private two-player unranked web challenges. No competitive finalizer."""
+"""Authoritative private, unranked friendly matches shared by web and Discord adapters."""
 import json
 import os
 import re

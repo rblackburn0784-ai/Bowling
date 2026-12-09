@@ -5,6 +5,9 @@ from config import DB_PATH
 SCHEMA = '''
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS web_friendly_matches(match_id TEXT PRIMARY KEY,revision TEXT NOT NULL,host_owner INTEGER NOT NULL,guest_owner INTEGER NOT NULL,host_bowler INTEGER NOT NULL,guest_bowler INTEGER NOT NULL,host_name TEXT NOT NULL,guest_name TEXT NOT NULL,lane TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','active','complete','declined','cancelled','abandoned','expired')),state_json TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK(host_owner<>guest_owner));
+CREATE TABLE IF NOT EXISTS shared_friendly_notification_preferences(owner_id INTEGER PRIMARY KEY,enabled INTEGER NOT NULL CHECK(enabled IN (0,1)));
+CREATE TABLE IF NOT EXISTS shared_friendly_notification_claims(match_id TEXT PRIMARY KEY,recipient INTEGER NOT NULL,claimed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(match_id) REFERENCES web_friendly_matches(match_id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS shared_friendly_notification_recipient ON shared_friendly_notification_claims(recipient,claimed_at);
 CREATE INDEX IF NOT EXISTS web_friendly_host ON web_friendly_matches(host_owner,status,updated_at);
 CREATE INDEX IF NOT EXISTS web_friendly_guest ON web_friendly_matches(guest_owner,status,updated_at);
 CREATE TABLE IF NOT EXISTS web_practice_sessions(owner_id INTEGER PRIMARY KEY,revision TEXT NOT NULL,state_json TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);

@@ -109,7 +109,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9e · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.9f · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -312,7 +312,7 @@ def _friendly_page(data,session):
     if not web_friendly.enabled():
         return '<div class="state">Friendly challenges are not enabled yet.</div>'
     lanes=''.join('<option value="'+k+'">'+_h(p['name'])+'</option>' for k,p in PATTERNS.items())
-    return ('<p class="lead">Private, unranked two-player games. No XP, career growth, achievements or standings. Invitations and inactive matches expire after 24 hours.</p>'
+    return ('<p class="lead">Private, unranked two-player games. No XP, career growth, achievements or standings. Invitations and inactive matches expire after 24 hours. When Discord shared challenges are enabled, use /shared_friendly to continue this same match on Discord.</p>'
             '<form class="card section friendly-action" method="post" action="/club/play/friendly">'
             '<h2>Invite a bowler</h2><input type="hidden" name="csrf" value="'+_h(session.csrf)+'">'
             '<input type="hidden" name="action" value="invite"><label>Opponent name <input name="opponent" required maxlength="32"></label> '

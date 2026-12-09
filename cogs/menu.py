@@ -316,6 +316,10 @@ class PublicMenu(discord.ui.View):
  async def browse(self,i,b):await edit_panel(i, content='🎳 **Bowlers**\n'+('\n'.join('• '+x['name'] for x in list_bowlers()) or 'None'), view=HomeView())
  @discord.ui.button(label='Challenge Bowler',emoji='⚔️',style=discord.ButtonStyle.primary,custom_id='gs:challenge')
  async def challenge(self,i,b):
+  from services.shared_friendly import enabled as shared_enabled
+  if shared_enabled():
+   from cogs.shared_friendly import open_lobby
+   return await open_lobby(i)
   if not get_bowler_by_owner(i.user.id):return await i.response.send_message('Create your linked bowler before challenging anyone.',ephemeral=True)
   from cogs.friendly_challenges import ChallengeComposer
   await edit_panel(i, content='⚔️ **Friendly Exhibition Challenge** — Select a linked opponent. A public invitation will appear in this channel for them to accept or decline.', view=ChallengeComposer(i.user.id))
