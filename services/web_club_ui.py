@@ -8,6 +8,7 @@ from aiohttp import web
 from services import web_club
 from services import web_oauth
 from services.cutover_readiness import public_status
+from services.web_broadcast_ui import render as broadcast_panel
 
 SCHEME = 'https'
 REFRESH_SECONDS = 12
@@ -81,7 +82,7 @@ border:1px solid var(--line);border-radius:12px;display:grid;place-items:end cen
 .section{margin-top:36px}
 .list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px solid #2c4660;
 font-size:.91rem;color:#dbe9f5}
-.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+.broadcast{margin:15px 0}.broadcast-header{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.broadcast-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.broadcast-right{display:grid;gap:5px}.broadcast-camera{position:relative;overflow:hidden;border-radius:7px;background:#101e2d}.camera-plate{width:100%;height:100%;object-fit:fill;display:block}.hero{aspect-ratio:941/1672}.overhead,.pit{aspect-ratio:1}.camera-label{position:absolute;top:5px;left:5px;background:#08101fdd;padding:3px 6px;font-size:.65rem}.deck-pin{position:absolute;width:8%;height:15%;object-fit:contain;object-position:bottom;transform:translate(-50%,-100%);transition:opacity .25s}.overhead .deck-pin{width:9%;height:12%;transform:translate(-50%,-50%);object-position:center}.hero .deck-pin{width:6%;height:6%}.pin-hidden{opacity:0}.broadcast-bowler{position:absolute;left:50%;bottom:5%;height:31%;max-width:80%;object-fit:contain;transform:translateX(-50%)}@media(prefers-reduced-motion:reduce){.deck-pin{transition:none}}.spectator-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.scorecards{overflow-x:auto;margin-top:12px}.scorecards td small{display:block;color:var(--muted)}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
 th{text-align:left;color:var(--cyan);font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 thead{background:#142b42}tbody tr:nth-child(even){background:#152a3a}
 table{font-variant-numeric:tabular-nums}
@@ -99,7 +100,7 @@ button{font:inherit;cursor:pointer}footer{text-align:center;padding:28px;color:#
 <div class="navitems">""" + (nav('Club','/club') + nav('Competitions','/club/competitions') +
     nav('Live Alley','/club/live') + nav('Connection','/club/connection') +
     user + auth) + """</div></nav>
-<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8d · SERVER-AUTHORITATIVE PROGRESS</footer>
+<main id="main-content" tabindex="-1">""" + content + """</main><footer>GUTTER SAINTS BOWLING · CONNECTED CLUB v2.9.8e · SERVER-AUTHORITATIVE PROGRESS</footer>
 </body></html>"""
 
 
@@ -270,14 +271,14 @@ def _live_page(data):
     intro = ('<div class="kicker">Live Alley</div><h1>LIVE BOWLING</h1>'
              '<p class="lead">Recently updated competitive match records (within the last two hours). '
              'Games may be paused between bowls. This view refreshes every 12 seconds '
-             'and cannot throw, replay or change a ball. Confirmed scores exclude unresolved strike and spare bonuses.</p>')
+             'and cannot throw or change a ball. Saved delivery replays are visual only. Confirmed scores exclude unresolved strike and spare bonuses.</p>')
     if not data:
         return intro + '<div class="state">No competitive matches are currently in progress.</div>'
     return intro + '<div>' + ''.join(
         '<article class="card"><span class="tag">Frame ' + _h(m['frame']) +
         '</span><h3>' + _h(' vs '.join(m['bowlers'])) + '</h3><p>Oil pattern: ' +
         _h(m['lane']) + '</p><p class="muted">Last saved: ' +
-        _h(m.get('updated_at','—')) + ' UTC</p>' + _scorecard(m) + '</article>' for m in data) + '</div>'
+        _h(m.get('updated_at','—')) + ' UTC</p>' + broadcast_panel(m.get('broadcast')) + _scorecard(m) + '</article>' for m in data) + '</div>'
 
 
 def _connection_page(info):

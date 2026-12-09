@@ -14,10 +14,10 @@ from urllib.parse import quote
 from aiohttp import web
 
 from config import DB_PATH, ROOT
-from services.bowler_sprites import installed_sprites, sprite_label
+from services.bowler_sprites import installed_sprites, sprite_label, has_sequence
 from services.railway_migration import migration_verified
 
-VERSION = '2.9.8d'
+VERSION = '2.9.8e'
 ART_DIR = ROOT / 'assets'
 SPRITE_KEY = re.compile(r'[a-z0-9][a-z0-9_]{0,39}\Z')
 
@@ -180,6 +180,25 @@ def create_public_app(discord_bot=None):
             raise web.HTTPNotFound()
         return web.FileResponse(path)
 
+    async def broadcast_art(request):
+        key = request.match_info['name']
+        paths = {'lane':'lane/gutter_saints_empty.png','overhead':'cameras/overhead_empty.png',
+                 'pit':'cameras/pit_empty.png','standing':'pins/vertical/standing.png'}
+        paths.update({'overhead-'+str(n):'pins/overhead/pin_'+str(n)+'.png' for n in range(1,11)})
+        name = paths.get(key)
+        if name is None or not (ART_DIR / name).is_file():
+            raise web.HTTPNotFound()
+        return web.FileResponse(ART_DIR / name)
+
+    async def broadcast_sprite(request):
+        key, frame = request.match_info['key'], request.match_info['frame']
+        if not SPRITE_KEY.fullmatch(key) or frame not in ('1','2','3','4','5','cheer') or not has_sequence(key):
+            raise web.HTTPNotFound()
+        path = ART_DIR / 'sprites' / key / (frame+'.png')
+        if not path.is_file():
+            raise web.HTTPNotFound()
+        return web.FileResponse(path)
+
     async def start_art(_):
         path = ART_DIR / 'scoreboards' / 'start.png'
         if not path.is_file():
@@ -194,6 +213,8 @@ def create_public_app(discord_bot=None):
     app.router.add_get('/readyz', ready)
     app.router.add_get('/api/v1/public/overview', overview)
     app.router.add_get('/art/start.png', start_art)
+    app.router.add_get('/art/broadcast/{name}.png', broadcast_art)
+    app.router.add_get('/art/broadcast/sprite/{key}/{frame}.png', broadcast_sprite)
     app.router.add_get('/art/sprites/{key}/{name}', sprite)
     app.router.add_get('/robots.txt', robots)
     from services.web_club_ui import register_club_routes

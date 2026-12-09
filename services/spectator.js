@@ -25,7 +25,7 @@
       if (typeof data.html !== 'string') throw new Error('Invalid response');
       if (paused || document.hidden) return;
       // Fragment HTML is escaped server-side. It has no user session or executable content.
-      if (region.dataset.last !== data.html && !region.contains(document.activeElement)) {
+      if (region.dataset.last !== data.html && !region.contains(document.activeElement) && !region.querySelector('[data-replaying]')) {
         const parsed = new DOMParser().parseFromString(data.html, 'text/html');
         region.replaceChildren(...Array.from(parsed.body.childNodes));
         region.dataset.last = data.html;
@@ -55,3 +55,34 @@
   window.addEventListener('online', update);
   schedule();
 })();
+
+/* Manual, bounded playback of a committed delivery's before/after pin truth. */
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('.broadcast-replay');
+  if (!button) return;
+  const panel = button.closest('.broadcast');
+  if (!panel || panel.dataset.replaying) return;
+  panel.dataset.replaying = '1';
+  button.disabled = true;
+  const pins = Array.from(panel.querySelectorAll('[data-pin]'));
+  const bowler = panel.querySelector('[data-sprite]');
+  const key = bowler && bowler.dataset.sprite;
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  try {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.before !== '1'));
+    if (bowler && /^[a-z0-9][a-z0-9_]{0,39}$/.test(key)) {
+      for (let i=1;i<=5;i++) {
+        bowler.src = '/art/broadcast/sprite/'+key+'/'+i+'.png';
+        await delay(180);
+      }
+    } else await delay(900);
+    pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.after !== '1'));
+    await delay(550);
+  } finally {
+    pins.forEach(pin => pin.classList.toggle('pin-hidden', pin.dataset.after !== '1'));
+    if (bowler && key) bowler.src = '/art/broadcast/sprite/'+key+'/1.png';
+    delete panel.dataset.replaying;
+    button.disabled = false;
+  }
+});

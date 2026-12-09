@@ -1,3 +1,9 @@
+# v2.9.8e — Bowling Broadcast Experience
+
+Live Alley displays the original lane, overhead and pit artwork and a safe projection of the most recently saved delivery. Manual visual replay uses the original bowler sequence and recorded pin results, without rolling again. [Release notes](docs/v2.9.8e_web_broadcast.md).
+
+---
+
 # v2.9.8d — Live Club Experience
 
 Live Alley and competition standings refresh in place, with a pause control and connection recovery. Saved competitive frame cards show confirmed ten-pin scoring and recent public fixture results. See [release notes](docs/v2.9.8d_live_club.md). No new gameplay writes or live activation.
