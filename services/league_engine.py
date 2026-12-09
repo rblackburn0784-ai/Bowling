@@ -20,6 +20,7 @@ def competition(name):
 def transition(cid,target):
  if target not in STATES:return False,'Invalid state.'
  with connect() as c:
+  c.execute('BEGIN IMMEDIATE')
   x=c.execute('SELECT * FROM competitions WHERE id=?',(cid,)).fetchone()
   if not x:return False,'Competition not found.'
   cur=STATES.index(x['state']);nxt=STATES.index(target)
@@ -39,6 +40,7 @@ def transition(cid,target):
 
 def register(cid,entrant_id,seed=None,group=None):
  with connect() as c:
+  c.execute('BEGIN IMMEDIATE')
   x=c.execute('SELECT state,entrant_type FROM competitions WHERE id=?',(cid,)).fetchone()
   if not x or x['state']!='registration':return False
   table='teams' if x['entrant_type']=='team' else 'bowlers'
