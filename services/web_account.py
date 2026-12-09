@@ -47,6 +47,7 @@ def connection(database=None, write=False):
                           uri=True,timeout=3)
     con.row_factory = sqlite3.Row
     con.execute('PRAGMA busy_timeout=3000')
+    con.execute('PRAGMA foreign_keys=ON')
     if not write:
         con.execute('PRAGMA query_only=ON')
     return con

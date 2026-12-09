@@ -15,11 +15,11 @@ def _from_row(row):
     obj.sprite_key=row['sprite_key'] if 'sprite_key' in row.keys() else None
     return obj
 
-def update_owned_sprite(owner_id,key):
+def update_owned_sprite(owner_id,key,*,con=None):
     """Only the linked owner can edit character appearance; no stat writes."""
     if key not in installed_sprites():
         return False,'The selected character artwork is not installed.'
-    with connect() as con:
+    with (nullcontext(con) if con is not None else connect()) as con:
         cur=con.execute('UPDATE bowlers SET sprite_key=? WHERE id=('
             'SELECT id FROM bowlers WHERE owner_id=? ORDER BY id LIMIT 1) '
             'AND owner_id=?',(key,owner_id,owner_id))
