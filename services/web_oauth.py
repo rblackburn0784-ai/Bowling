@@ -109,7 +109,7 @@ class OAuthManager:
         user_id = identity.get('id') if isinstance(identity, dict) else None
         from services.web_account import owner_number
         try:
-            if owner_number(user_id)<=0:raise ValueError('Invalid Discord ID')
+            if owner_number(user_id)<=0 or str(owner_number(user_id))!=user_id:raise ValueError('Invalid Discord ID')
         except ValueError:
             raise OAuthFailure('Discord returned an invalid user identity') from None
         if len(self.sessions) >= MAX_SESSIONS:

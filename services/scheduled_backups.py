@@ -40,7 +40,7 @@ def snapshot(database=DB_PATH,root=None,day=None):
     database=Path(database)
     root=Path(root) if root is not None else database.parent/'private_daily_backups'
     day=day or dt.datetime.now(dt.timezone.utc).date().isoformat()
-    if not DAY.fullmatch(day) or root.is_symlink() or not migration_verified(database):
+    if not isinstance(day,str) or not DAY.fullmatch(day) or root.is_symlink() or not migration_verified(database):
         raise ValueError('Backup prerequisites not satisfied')
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     if os.name!='nt':root.chmod(0o700)

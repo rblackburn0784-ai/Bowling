@@ -62,6 +62,7 @@ class OAuthSecurity(unittest.TestCase):
         state = parse_qs(urlsplit(url).query)['state'][0]
         with self.assertRaises(web_oauth.OAuthFailure):
             self.oauth.take_state(state, 'wrong-client-verifier')
+        self.oauth.take_state(state, verifier)
         with self.assertRaises(web_oauth.OAuthFailure):
             self.oauth.take_state(state, verifier)
 

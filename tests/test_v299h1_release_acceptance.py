@@ -103,3 +103,64 @@ class AcceptanceTests(unittest.TestCase):
         self.assertFalse(backups.snapshot(target,root,'2026-12-09'))
         with open(root/'2026-12-09'/'gutter_saints.db','ab') as f:f.write(b'corrupt')
         self.assertFalse(backups.verify(root/'2026-12-09'))
+
+class AccountRoutes(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        from aiohttp.test_utils import TestClient,TestServer
+        from services import public_site
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.db=Path(self.tmp.name)/'gutter_saints.db'
+        for p in (patch.object(database,'DB_PATH',self.db),patch.object(web_account,'DB_PATH',self.db),
+                  patch.object(web_account,'migration_verified',return_value=True),
+                  patch.object(public_site,'migration_ready',return_value=True),
+                  patch.dict(os.environ,{'BOWLING_DATA_READY':'1','BOWLING_WEB_INTERACTIVE':'1','BOWLING_STANDALONE_ACCOUNTS':'1','BOWLING_ACCOUNT_ADMINS':ADMIN,'BOWLING_WEB_COMPETITIONS':'1','BOWLING_WEB_COMPETITION_ADMINS':ADMIN})):
+            p.start();self.addCleanup(p.stop)
+        database.init_db()
+        a.ATTEMPTS.clear()
+        self.app=public_site.create_public_app(None)
+        self.client=TestClient(TestServer(self.app))
+        await self.client.start_server()
+        self.manager=self.app['club_oauth']
+        self.origin=web_oauth.public_origin()
+    async def asyncTearDown(self):
+        await self.client.close()
+    def headers(self,key):
+        return {'Cookie':web_oauth.COOKIE_NAME+'='+key,'Origin':self.origin}
+    async def test_admin_issue_fragment_and_revoke(self):
+        key,session=self.manager.new_session({'id':ADMIN})
+        response=await self.client.post('/auth/player/admin',headers=self.headers(key),
+            data={'csrf':session.csrf,'player':'saint','operation':'invite'},allow_redirects=False)
+        self.assertEqual(response.status,200)
+        page=await response.text()
+        self.assertIn('/auth/player/activate#token=',page)
+        self.assertNotIn('/auth/player/activate?token=',page)
+        self.assertIn('Invitation pending',page)
+        self.assertEqual(response.headers['Cache-Control'],'no-store')
+        response=await self.client.post('/auth/player/admin',headers=self.headers(key),
+            data={'csrf':session.csrf,'player':'saint','operation':'revoke'},allow_redirects=False)
+        self.assertEqual(response.status,200)
+        self.assertIn('Outstanding invitation revoked',await response.text())
+    async def test_password_session_never_admin(self):
+        # Even a linked account later promoted in an operator allowlist must
+        # sign in through Discord before using administrator routes.
+        key,session=self.manager.new_local_session(int(ADMIN),'localadmin',2)
+        with patch.object(a,'session_valid',return_value=True):
+            response=await self.client.get('/auth/player/admin',headers=self.headers(key),allow_redirects=False)
+            self.assertEqual(response.status,403)
+            response=await self.client.post('/club/play/competitions',headers=self.headers(key),
+                data={'csrf':session.csrf,'action':'registration','competition':'1','open':'1'},allow_redirects=False)
+            self.assertEqual(response.status,403)
+    async def test_link_callback_bound_to_original_cookie(self):
+        from urllib.parse import parse_qs,urlsplit
+        from unittest.mock import AsyncMock
+        config={'client_id':DISCORD,'client_secret':'test','redirect':self.origin+'/auth/discord/callback'}
+        key,session=self.manager.new_local_session(-1000000000000001,'saint',2)
+        other,_=self.manager.new_local_session(-1000000000000002,'rival',2)
+        url,verifier=self.manager.begin(config,link_session=key)
+        state=parse_qs(urlsplit(url).query)['state'][0]
+        headers={'Cookie':web_oauth.COOKIE_NAME+'='+other+'; '+web_oauth.OAUTH_COOKIE+'='+verifier}
+        with patch.object(a,'session_valid',return_value=True),patch.object(web_oauth,'settings',return_value=config),patch.object(web_oauth,'exchange_and_identify',new=AsyncMock(return_value={'id':DISCORD})),patch.object(a,'link_discord') as link:
+            response=await self.client.get('/auth/discord/callback?state='+state+'&code=test',headers=headers,allow_redirects=False)
+            self.assertEqual(response.status,403)
+            link.assert_not_called()
